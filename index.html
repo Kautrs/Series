@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terminal Serie G — Planck e⁰ · Reloj Orbital · Cervizón v3.0</title>
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #13171d; --panel-2: #0e1116; --border: #242c37;
+    --text: #e6edf3; --muted: #7d8590; --accent: #58a6ff; --accent-soft: rgba(88, 166, 255, 0.14);
+    --green: #3fb950; --orange: #e3b341; --purple: #d2a8ff; --red: #f85149;
+    --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-sans); display: flex; justify-content: center; min-height: 100vh; padding: 16px 12px; }
+  .app { width: 100%; max-width: 1140px; display: flex; flex-direction: column; gap: 12px; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  header h1 { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; letter-spacing: 0.02em; }
+  .badge { font-family: var(--font-mono); font-size: 0.7rem; background: var(--accent-soft); color: var(--accent); padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(88, 166, 255, 0.3); }
+  .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nav-tab { background: var(--panel); color: var(--muted); border: 1px solid var(--border); padding: 7px 14px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+  .nav-tab.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .module-view { display: none; flex-direction: column; gap: 12px; }
+  .module-view.active { display: flex; }
+  .ctrl-row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .ctrl-select, button.ctrl-btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 7px 11px; border-radius: 7px; font-size: 0.81rem; cursor: pointer; outline: none; }
+  button.ctrl-btn:hover { border-color: #384454; }
+  button.run-btn { background: var(--green); color: #05080c; font-weight: 700; border: none; padding: 8px 18px; border-radius: 7px; font-size: 0.85rem; cursor: pointer; }
+  button.run-btn:hover { opacity: 0.92; }
+  .session-bar { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .session-group { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .toolbar-group { display: flex; flex-direction: column; gap: 8px; }
+  .toolbar { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .toolbar-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; min-width: 82px; }
+  .t-btn { background: rgba(88, 166, 255, 0.1); color: var(--accent); border: 1px solid rgba(88, 166, 255, 0.28); border-radius: 6px; padding: 6px 11px; font-family: var(--font-mono); font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+  .t-btn:hover { background: rgba(88, 166, 255, 0.22); }
+  .t-btn.fn { background: rgba(210, 168, 255, 0.1); color: var(--purple); border-color: rgba(210, 168, 255, 0.3); }
+  .units-wrapper { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; display: flex; align-items: flex-start; gap: 10px; }
+  .units-wrapper .toolbar-label { padding-top: 8px; flex-shrink: 0; }
+  .units-rows { display: flex; flex-direction: column; gap: 7px; flex: 1; }
+  .units-row { display: grid; gap: 7px; }
+  .units-row.top { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .units-row.bottom { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+  @media (max-width: 760px) {
+    .units-wrapper { flex-direction: column; }
+    .units-row.top, .units-row.bottom { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+  .t-btn.unit { background: #1a2029; color: var(--text); border-color: #2e3744; padding: 6px 4px; font-size: 0.9rem; width: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .t-btn.unit:hover { border-color: var(--accent); color: var(--accent); background: #202834; }
+  .workspace { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: stretch; }
+  @media (max-width: 820px) { .workspace { grid-template-columns: 1fr; } }
+  .pane { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+  .pane-head { background: var(--panel-2); border-bottom: 1px solid var(--border); padding: 9px 14px; font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  #code-editor { flex: 1; min-height: 290px; background: #07090b; color: #e6edf3; border: none; font-family: var(--font-mono); font-size: 0.95rem; line-height: 1.6; padding: 14px; resize: vertical; outline: none; tab-size: 2; }
+  .quick-calc-box { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; flex-direction: column; gap: 10px; }
+  .quick-calc-box.active { display: flex; }
+  .quick-row { display: flex; gap: 10px; align-items: center; }
+  #quick-input { flex: 1; background: #07090b; color: #e6edf3; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-family: var(--font-mono); font-size: 1.05rem; outline: none; }
+  .solution-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; }
+  .status-msg { font-family: var(--font-mono); font-size: 0.82rem; padding: 9px 12px; border-radius: 6px; background: rgba(63, 185, 80, 0.1); border: 1px solid rgba(63, 185, 80, 0.3); color: var(--green); }
+  .status-msg.info { background: rgba(227, 179, 65, 0.08); border-color: rgba(227, 179, 65, 0.28); color: var(--orange); }
+  table.sol-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.83rem; }
+  table.sol-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: 0.74rem; text-transform: uppercase; }
+  table.sol-table td { padding: 8px; border-bottom: 1px solid rgba(36, 44, 55, 0.6); vertical-align: middle; }
+  .col-var { color: var(--accent); font-weight: 700; }
+  .col-nat { color: var(--green); font-weight: 700; }
+  .col-plk { color: var(--purple); }
+  .col-si  { color: var(--orange); }
+  .param-section { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: none; flex-direction: column; gap: 8px; overflow-x: auto; }
+  .param-section.visible { display: flex; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .stat-card .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .stat-card .val { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 700; color: var(--green); }
+  .stat-card .sub { font-size: 0.78rem; color: var(--muted); }
+  .slider-group { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+  .slider-item { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; }
+  .slider-item label { display: flex; justify-content: space-between; color: var(--text); font-family: var(--font-mono); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  canvas { background: #07090b; border-radius: 6px; width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>TERMINAL SERIE G <span class="badge" id="sys-badge">v5 · PLANCK NATURALIZADO</span></h1>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-target="mod-planck">1. Motor Planck e⁰</button>
+      <button class="nav-tab" data-target="mod-clock">2. Reloj Orbital 365</button>
+      <button class="nav-tab" data-target="mod-helmet">3. Cervizón v3.0</button>
+    </div>
+  </header>
+
+  <div class="module-view active" id="mod-planck">
+    <div class="ctrl-row">
+      <select id="system-select" class="ctrl-select" style="border-color:var(--accent); font-weight:600;">
+        <option value="planck" selected>⚛ Sistema: Planck e⁰ (Default)</option>
+        <option value="normal">📐 Sistema: Normal SI (EES Clásico)</option>
+      </select>
+      <select id="mode-select" class="ctrl-select">
+        <option value="editor" selected>Modo Editor (Ecuaciones / Sistemas)</option>
+        <option value="quick">4. Calculadora 1 Línea (Operación Directa)</option>
+      </select>
+      <select id="template-select" class="ctrl-select">
+        <option value="">📂 Plantillas...</option>
+        <option value="ees">1. Sistema Implícito (Estilo EES)</option>
+        <option value="matlab">2. Cálculo y Constantes (MATLAB)</option>
+        <option value="param">3. Tabla Paramétrica (Barrido)</option>
+      </select>
+      <select id="round-select" class="ctrl-select">
+        <option value="2">Redondeo: 2 dec</option>
+        <option value="3" selected>Redondeo: 3 dec</option>
+        <option value="4">Redondeo: 4 dec</option>
+        <option value="12">Exacto (12d)</option>
+      </select>
+      <button class="ctrl-btn" id="btn-clear">Limpiar</button>
+      <button class="run-btn" id="btn-run">▶ Calcular (Ctrl+Enter)</button>
+    </div>
+
+
+
+    <div class="session-bar">
+      <div class="session-group">
+        <span class="toolbar-label" style="min-width:auto;">Sesiones:</span>
+        <select id="saved-sessions" class="ctrl-select">
+          <option value="">-- Modelos guardados --</option>
+        </select>
+        <button class="ctrl-btn" id="btn-save-session">💾 Guardar</button>
+        <button class="ctrl-btn" id="btn-del-session" title="Borrar sesión seleccionada">🗑</button>
+      </div>
+      <div class="session-group">
+        <button class="ctrl-btn" id="btn-export-txt">📄 Exportar Reporte (.txt)</button>
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <div class="toolbar" id="toolbar">
+        <span class="toolbar-label">Operadores:</span>
+        <button class="t-btn" data-ins=" = ">=</button>
+        <button class="t-btn" data-ins=" + ">+</button>
+        <button class="t-btn" data-ins=" - ">−</button>
+        <button class="t-btn" data-ins=" * ">×</button>
+        <button class="t-btn" data-ins=" / ">÷</button>
+        <button class="t-btn" data-ins="^">^</button>
+        <button class="t-btn" data-ins="√(">√</button>
+        <button class="t-btn" data-ins="[]">[unidad]</button>
+        <button class="t-btn fn" data-ins="deriv(expr, var, punto)">deriv()</button>
+        <button class="t-btn fn" data-ins="integ(expr, var, 0, 10)">integ()</button>
+        <button class="t-btn fn" data-ins="param(var, 1, 10, 5)">param()</button>
+        <button class="t-btn fn" data-ins="c_luz">c_luz</button>
+        <button class="t-btn fn" data-ins="g_tierra">g_tierra</button>
+      </div>
+      <div class="units-wrapper">
+        <span class="toolbar-label">Unidades:</span>
+        <div class="units-rows">
+          <div class="units-row top" id="units-row-top"></div>
+          <div class="units-row bottom" id="units-row-bottom"></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="quick-calc-box" id="quick-calc-box">
+      <div class="pane-head" style="border-radius:6px;">
+        <span>MODO 4 · CALCULADORA DE 1 LÍNEA (SIN DESPEJES)</span>
+        <span>Presiona Enter para evaluar</span>
+      </div>
+      <div class="quick-row">
+        <input type="text" id="quick-input" spellcheck="false" placeholder="Ej: 10 [μ] * g_tierra * 5 [d]" />
+        <button class="run-btn" id="btn-quick-run">Evaluar</button>
+      </div>
+    </section>
+
+    <div class="workspace" id="workspace">
+      <section class="pane" id="editor-pane">
+        <div class="pane-head">
+          <span>EDITOR DE ECUACIONES (EES / MATLAB)</span>
+          <span style="font-weight:400;">Prefijos soportados: G, M, k, c, m, u, n, p</span>
+        </div>
+        <textarea id="code-editor" spellcheck="false" placeholder="Escribe tus ecuaciones o una operación directa aquí..."></textarea>
+      </section>
+      <section class="pane">
+        <div class="pane-head">
+          <span>VENTANA DE RESULTADOS (3 ESCALAS SIMULTÁNEAS)</span>
+          <span id="iter-badge" style="color:var(--accent);">Listo</span>
+        </div>
+        <div class="solution-body" id="solution-body">
+          <div class="status-msg">Listo. Escribe tu expresión y presiona <strong>▶ Calcular</strong>.</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="param-section" id="param-section">
+      <div style="font-size:0.8rem; color:var(--accent); font-weight:700;" id="param-title">TABLA PARAMÉTRICA</div>
+      <div id="param-table-wrap"></div>
+    </section>
+  </div>
+
+
+  <!-- =========================================================
+       MÓDULO 2: RELOJ ORBITAL 365 (SIN AÑOS BISISESTOS / SIN POMPA)
+       ========================================================= -->
+  <div class="module-view" id="mod-clock">
+    <div class="session-bar">
+      <div class="session-group">
+        <span class="toolbar-label" style="min-width:auto;">Longitud Local (°):</span>
+        <input type="number" id="clk-lon" class="ctrl-select" value="-100.316" step="0.01" style="width:110px;" />
+        <button class="ctrl-btn" id="btn-clk-geo">📍 Usar Ubicación GPS</button>
+      </div>
+      <div class="session-group">
+        <span style="font-size:0.78rem; color:var(--muted);">Anclado al Equinoccio de Otoño 1919 · Ciclos exactos de 365 días</span>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="stat-card">
+        <span class="lbl">Fecha Orbital (Sin Bisiesto)</span>
+        <span class="val" id="clk-date">Ciclo 107 · Mes 03 · Día 20</span>
+        <span class="sub" id="clk-day-year">Día 80 de 365 (12 meses × 30d + péntada)</span>
+      </div>
+      <div class="stat-card">
+        <span class="lbl">Tiempo Universal Orbital (TUO)</span>
+        <span class="val" id="clk-tuo" style="color:var(--accent);">00:00:00</span>
+        <span class="sub" id="clk-meridian">Meridiano Móvil: 0.00° (Absorbe deriva orbital)</span>
+      </div>
+      <div class="stat-card">
+        <span class="lbl">Horario Solar Real Local</span>
+        <span class="val" id="clk-solar" style="color:var(--orange);">00:00:00</span>
+        <span class="sub" id="clk-zone">Franja Topológica: Zona -07 (15° continuos)</span>
+      </div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-head">
+        <span>MAPA TOPOLÓGICO DE 24 FRANJAS SOLARES (CERO FRONTERAS POLÍTICAS)</span>
+        <span id="clk-eot" style="color:var(--purple);">Ecuación del tiempo: +0.0 min</span>
+      </div>
+      <div style="padding:12px;">
+        <canvas id="clock-canvas" width="900" height="170"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MÓDULO 3: SIMULADOR CERVIZÓN v3.0 (GUERRA DE ESPERAR)
+       ========================================================= -->
+ 
+  <div class="module-view" id="mod-helmet">
+    <div class="workspace">
+      <div class="pane">
+        <div class="pane-head">
+          <span>INGENIERÍA CERVIZÓN v3.0 · GEOMETRÍA 2D EN MILÍMETROS</span>
+          <span style="color:var(--green);">Acero al Boro + Placa Hineno</span>
+        </div>
+        <div class="slider-group" id="hlm-controls">
+          <div class="slider-item">
+            <label><span>Cúpula Principal (Acero al Boro):</span> <span id="lbl-cupula">1.2 mm</span></label>
+            <input type="range" id="sl-cupula" min="0.8" max="2.0" step="0.1" value="1.2" />
+          </div>
+          <div class="slider-item">
+            <label><span>Placa Cervical Trasera (Hineno):</span> <span id="lbl-nuca">0.9 mm</span></label>
+            <input type="range" id="sl-nuca" min="0.6" max="1.6" step="0.1" value="0.9" />
+          </div>
+          <div class="slider-item">
+            <label><span>Canal de Ventilación (Holgura):</span> <span id="lbl-gap">15 mm</span></label>
+            <input type="range" id="sl-gap" min="0" max="35" step="1" value="15" />
+          </div>
+          <div class="slider-item">
+            <label><span>Extensión / Inclinación Cuello:</span> <span id="lbl-tilt">0°</span></label>
+            <input type="range" id="sl-tilt" min="-30" max="45" step="1" value="0" />
+          </div>
+          <div class="slider-item">
+            <label><span>Estándar de Unión (Remaches Blandos):</span></label>
+            <select id="sel-strap" class="ctrl-select">
+              <option value="cuero" selected>Cuero Curtido Encerado (Base / Anti-fuego)</option>
+              <option value="nylon">Nylon Balístico 1000D (Selva / Lluvia)</option>
+            </select>
+          </div>
+        </div>
+        <div style="padding:0 14px 14px 14px;">
+          <div class="card-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="stat-card" style="padding:10px;">
+              <span class="lbl">Masa Total Verificada</span>
+              <span class="val" id="hlm-mass" style="font-size:1.1rem;">-- g</span>
+              <span class="sub" id="hlm-torque">Torque C1: -- N·m</span>
+            </div>
+            <div class="stat-card" style="padding:10px;">
+              <span class="lbl">Cinemática y Alivio</span>
+              <span class="val" id="hlm-vent" style="font-size:1.1rem; color:var(--accent);">--</span>
+              <span class="sub" id="hlm-status">Estado: Listo</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <span>PERFIL SAGITAL REAL (ESCALA 1 PX = 1 MM)</span>
+          <span style="color:var(--orange);">Suspensión: 20 mm fijos</span>
+        </div>
+        <div style="padding:12px;">
+          <canvas id="helmet-canvas" width="520" height="360"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-head">
+        <span>DESPIECE VERIFICABLE (BOM) Y ALERTAS DE INGENIERÍA</span>
+        <span style="color:var(--muted);">Suma exacta al gramo · Sin tornillería</span>
+      </div>
+      <div id="hlm-bom" style="padding:12px; font-family:var(--font-mono); font-size:0.82rem;"></div>
+    </div>
+  </div>
+  </div>
+
+
+
+
+<script>
+
+
+/* =========================================================================
+   MOTOR UNIFICADO SERIE G — ESTÁNDAR ES5 PURO (COMPATIBILIDAD UNIVERSAL)
+   ========================================================================= */
+var activeSystem = "planck";
+var roundDecimals = 3;
+var lastSolvedEnv = null;
+
+var C_LIGHT = 299792458.0;
+var H_PLANCK = 6.62607015e-34;
+var E_CHARGE = 1.602176634e-19;
+var K_BOLTZ = 1.380649e-23;
+var N_AVOG = 6.02214076e23;
+var ALPHA = 0.0072973525643;
+var G_GRAV = 6.67430e-11;
+var HBAR = H_PLANCK / (2.0 * Math.PI);
+var EPS0 = (E_CHARGE * E_CHARGE) / (2.0 * ALPHA * H_PLANCK * C_LIGHT);
+
+var ZERO_DIM = [0, 0, 0, 0, 0, 0, 0];
+
+
+var UNITS_DB = [
+  { sym: "μ",  name: "Masa",                si: Math.sqrt((HBAR * C_LIGHT) / G_GRAV) * 1e8, siUnit: "kg", pExp: 8, dim: [1,0,0,0,0,0,0] },
+  { sym: "d",  name: "Distancia",           si: Math.sqrt((HBAR * G_GRAV) / Math.pow(C_LIGHT, 3)) * 1e35, siUnit: "m", pExp: 35, dim: [0,1,0,0,0,0,0] },
+  { sym: "t",  name: "Tiempo",              si: Math.sqrt((HBAR * G_GRAV) / Math.pow(C_LIGHT, 5)) * 1e44, siUnit: "s", pExp: 44, dim: [0,0,1,0,0,0,0] },
+  { sym: "j",  name: "Corriente",           si: Math.sqrt((4.0 * Math.PI * EPS0 * Math.pow(C_LIGHT, 6)) / G_GRAV) * 1e-25, siUnit: "A", pExp: -25, dim: [0,0,0,1,0,0,0] },
+  { sym: "θ",  name: "Temperatura",         si: (Math.sqrt((HBAR * Math.pow(C_LIGHT, 5)) / G_GRAV) / K_BOLTZ) * 1e-32, siUnit: "K", pExp: -32, dim: [1,2,-2,0,0,0,0] },
+  { sym: "n",  name: "Sustancia",           si: N_AVOG * 1e-23, siUnit: "mol", pExp: 23, dim: [0,0,0,0,0,0,0] },
+  { sym: "i",  name: "Intensidad Luminosa", si: ((Math.pow(C_LIGHT, 5) / G_GRAV) * 1e-52) * 683.0, siUnit: "cd", pExp: -52, dim: [1,2,-3,0,0,0,0] },
+  { sym: "d²", name: "Área",                si: null, siUnit: "m²", pExp: 70, dim: [0,2,0,0,0,0,0] },
+  { sym: "d³", name: "Volumen",             si: null, siUnit: "m³", pExp: 105, dim: [0,3,0,0,0,0,0] },
+  { sym: "v",  name: "Velocidad",           si: null, siUnit: "m/s", pExp: -9, dim: [0,1,-1,0,0,0,0] },
+  { sym: "a",  name: "Aceleración",         si: null, siUnit: "m/s²", pExp: 53, dim: [0,1,-2,0,0,0,0] },
+  { sym: "c",  name: "Frecuencia",          si: null, siUnit: "Hz", pExp: 44, dim: [0,0,-1,0,0,0,0] },
+  { sym: "φ",  name: "Fuerza",              si: null, siUnit: "N", pExp: 45, dim: [1,1,-2,0,0,0,0] },
+  { sym: "e",  name: "Energía",             si: null, siUnit: "J", pExp: 10, dim: [1,2,-2,0,0,0,0] },
+  { sym: "p",  name: "Potencia",            si: null, siUnit: "W", pExp: 54, dim: [1,2,-3,0,0,0,0] },
+  { sym: "ss", name: "Presión",             si: null, siUnit: "Pa", pExp: 115, dim: [1,-1,-2,0,0,0,0] },
+  { sym: "δ",  name: "Densidad",            si: null, siUnit: "kg/m³", pExp: 97, dim: [1,-3,0,0,0,0,0] },
+  { sym: "q",  name: "Carga",               si: null, siUnit: "C", pExp: 18, dim: [0,0,1,1,0,0,0] },
+  { sym: "u",  name: "Tensión",             si: null, siUnit: "V", pExp: -28, dim: [1,2,-3,-1,0,0,0] },
+  { sym: "z",  name: "Resistencia",         si: null, siUnit: "Ω", pExp: -3, dim: [1,2,-3,-2,0,0,0] },
+  { sym: "b",  name: "Magnetismo",          si: null, siUnit: "T", pExp: 53, dim: [1,0,-2,-1,0,0,0] }
+];
+
+var U = {};
+for (var idxU = 0; idxU < UNITS_DB.length; idxU++) {
+  U[UNITS_DB[idxU].sym] = UNITS_DB[idxU];
+}
+U["d²"].si = Math.pow(U["d"].si, 2);
+U["d³"].si = Math.pow(U["d"].si, 3);
+U["v"].si  = U["d"].si / U["t"].si;
+U["a"].si  = U["d"].si / Math.pow(U["t"].si, 2);
+U["c"].si  = 1.0 / U["t"].si;
+U["φ"].si  = (U["μ"].si * U["d"].si) / Math.pow(U["t"].si, 2);
+U["e"].si  = (U["μ"].si * Math.pow(U["d"].si, 2)) / Math.pow(U["t"].si, 2);
+U["p"].si  = U["e"].si / U["t"].si;
+U["ss"].si = U["φ"].si / U["d²"].si;
+U["δ"].si  = U["μ"].si / U["d³"].si;
+U["q"].si  = (U["j"].si * U["t"].si) * 1e-1;
+U["u"].si  = U["e"].si / U["q"].si;
+U["z"].si  = U["u"].si / U["j"].si;
+U["b"].si  = (U["φ"].si / (U["j"].si * U["d"].si)) * 1e1;
+
+var SI_UNIT_MAP = {
+  "kg": { sym: "μ", factorToNat: 1.0 / U["μ"].si },
+  "g": { sym: "μ", factorToNat: 1e-3 / U["μ"].si },
+  "m": { sym: "d", factorToNat: 1.0 / U["d"].si },
+  "s": { sym: "t", factorToNat: 1.0 / U["t"].si },
+  "min": { sym: "t", factorToNat: 60.0 / U["t"].si },
+  "h": { sym: "t", factorToNat: 3600.0 / U["t"].si },
+  "A": { sym: "j", factorToNat: 1.0 / U["j"].si },
+  "K": { sym: "θ", factorToNat: 1.0 / U["θ"].si },
+  "mol": { sym: "n", factorToNat: 1.0 / U["n"].si },
+  "cd": { sym: "i", factorToNat: 1.0 / U["i"].si },
+  "lm": { sym: "i", factorToNat: 1.0 / U["i"].si },
+  "m2": { sym: "d²", factorToNat: 1.0 / U["d²"].si },
+  "m²": { sym: "d²", factorToNat: 1.0 / U["d²"].si },
+  "m3": { sym: "d³", factorToNat: 1.0 / U["d³"].si },
+  "m³": { sym: "d³", factorToNat: 1.0 / U["d³"].si },
+  "m/s": { sym: "v", factorToNat: 1.0 / U["v"].si },
+  "km/h": { sym: "v", factorToNat: (1000.0 / 3600.0) / U["v"].si },
+  "m/s2": { sym: "a", factorToNat: 1.0 / U["a"].si },
+  "m/s²": { sym: "a", factorToNat: 1.0 / U["a"].si },
+  "Hz": { sym: "c", factorToNat: 1.0 / U["c"].si },
+  "N": { sym: "φ", factorToNat: 1.0 / U["φ"].si },
+  "J": { sym: "e", factorToNat: 1.0 / U["e"].si },
+  "W": { sym: "p", factorToNat: 1.0 / U["p"].si },
+  "Pa": { sym: "ss", factorToNat: 1.0 / U["ss"].si },
+  "kg/m3": { sym: "δ", factorToNat: 1.0 / U["δ"].si },
+  "kg/m³": { sym: "δ", factorToNat: 1.0 / U["δ"].si },
+  "g/m3": { sym: "δ", factorToNat: 1e3 / U["δ"].si },
+  "g/m³": { sym: "δ", factorToNat: 1e3 / U["δ"].si },
+  "C": { sym: "q", factorToNat: 1.0 / U["q"].si },
+  "V": { sym: "u", factorToNat: 1.0 / U["u"].si },
+  "Ω": { sym: "z", factorToNat: 1.0 / U["z"].si },
+  "ohm": { sym: "z", factorToNat: 1.0 / U["z"].si },
+  "T": { sym: "b", factorToNat: 1.0 / U["b"].si }
+};
+
+var METRIC_PREFIXES = {
+  "Y": 1e24, "Z": 1e21, "E": 1e18, "P": 1e15, "T": 1e12, "G": 1e9, "M": 1e6,
+  "k": 1e3, "h": 1e2, "da": 1e1, "d": 1e-1, "c": 1e-2, "m": 1e-3,
+  "u": 1e-6, "µ": 1e-6, "n": 1e-9, "p": 1e-12, "f": 1e-15, "a": 1e-18, "z": 1e-21, "y": 1e-24
+};
+
+
+function cloneDim(d) {
+  return [d[0], d[1], d[2], d[3], d[4], d[5], d[6]];
+}
+
+function getActiveDim(unitObj) {
+  if (activeSystem === "normal") {
+    if (unitObj.sym === "θ") return [0, 0, 0, 0, 1, 0, 0];
+    if (unitObj.sym === "n") return [0, 0, 0, 0, 0, 1, 0];
+    if (unitObj.sym === "i") return [0, 0, 0, 0, 0, 0, 1];
+  }
+  return cloneDim(unitObj.dim);
+}
+
+
+function getActiveBuiltinConsts() {
+  if (activeSystem === "planck") {
+    return {
+      "c_luz":    { v: 1e9, d: cloneDim(U["v"].dim) },
+      "g_tierra": { v: 9.80665 / U["a"].si, d: cloneDim(U["a"].dim) },
+      "hbar":     { v: 1.0, d: [1, 2, -1, 0, 0, 0, 0] },
+      "K_cd":     { v: 683.0, d: cloneDim(ZERO_DIM) },
+      "pi":       { v: Math.PI, d: cloneDim(ZERO_DIM) }
+    };
+  }
+  return {
+    "c_luz":    { v: C_LIGHT / U["v"].si, d: cloneDim(U["v"].dim) },
+    "g_tierra": { v: 9.80665 / U["a"].si, d: cloneDim(U["a"].dim) },
+    "R_gas":    { v: 8.314462618 / U["e"].si, d: [1, 2, -2, 0, -1, -1, 0] },
+    "k_boltz":  { v: K_BOLTZ / U["e"].si, d: [1, 2, -2, 0, -1, 0, 0] },
+    "K_cd":     { v: 683.0, d: [-1, -2, 3, 0, 0, 0, 1] },
+    "pi":       { v: Math.PI, d: cloneDim(ZERO_DIM) }
+  };
+}
+
+function dimEq(a, b) {
+  for (var i = 0; i < 7; i++) {
+    if (Math.abs(a[i] - b[i]) >= 1e-7) return false;
+  }
+  return true;
+}
+
+function addDim(a, b, s) {
+  if (s === undefined) s = 1;
+  var res = [];
+  for (var i = 0; i < 7; i++) {
+    res.push(a[i] + s * b[i]);
+  }
+  return res;
+}
+
+function mulDim(a, f) {
+  var res = [];
+  for (var i = 0; i < 7; i++) {
+    res.push(a[i] * f);
+  }
+  return res;
+}
+
+function isZeroDim(d) {
+  for (var i = 0; i < 7; i++) {
+    if (Math.abs(d[i]) >= 1e-7) return false;
+  }
+  return true;
+}
+
+function getSortedPrefixes() {
+  var keys = [];
+  for (var k in METRIC_PREFIXES) {
+    if (METRIC_PREFIXES.hasOwnProperty(k)) keys.push(k);
+  }
+  keys.sort(function(a, b) { return b.length - a.length; });
+  return keys;
+}
+
+function resolveSingleUnit(uRaw) {
+  var sortedPrefixes = getSortedPrefixes();
+  var i, pfx, base;
+
+  if (activeSystem === "planck") {
+    if (U[uRaw]) return { v: 1.0, d: getActiveDim(U[uRaw]) };
+    for (i = 0; i < sortedPrefixes.length; i++) {
+      pfx = sortedPrefixes[i];
+      if (uRaw.indexOf(pfx) === 0 && uRaw.length > pfx.length) {
+        base = uRaw.slice(pfx.length);
+        if (U[base]) return { v: METRIC_PREFIXES[pfx], d: getActiveDim(U[base]) };
+      }
+    }
+    throw new Error("Modo Planck activo: unidad [" + uRaw + "] no reconocida.");
+  }
+
+  if (SI_UNIT_MAP[uRaw]) {
+    var mp = SI_UNIT_MAP[uRaw];
+    return { v: mp.factorToNat, d: getActiveDim(U[mp.sym]) };
+  }
+  for (i = 0; i < sortedPrefixes.length; i++) {
+    pfx = sortedPrefixes[i];
+    if (uRaw.indexOf(pfx) === 0 && uRaw.length > pfx.length) {
+      base = uRaw.slice(pfx.length);
+      if (SI_UNIT_MAP[base]) {
+        var mp2 = SI_UNIT_MAP[base];
+        var power = 1;
+        if (base.slice(-1) === "²" || base.slice(-1) === "2") power = 2;
+        else if (base.slice(-1) === "³" || base.slice(-1) === "3") power = 3;
+        return { v: Math.pow(METRIC_PREFIXES[pfx], power) * mp2.factorToNat, d: getActiveDim(U[mp2.sym]) };
+      }
+    }
+  }
+  throw new Error("Modo Normal SI activo: unidad [" + uRaw + "] no reconocida.");
+}
+
+function resolveUnitToken(raw) {
+  var clean = raw.replace(/^\s+|\s+$/g, "").replace(/²/g, "^2").replace(/³/g, "^3").replace(/·/g, "*");
+  if (!clean) throw new Error("Corchete de unidad vacío [].");
+  var directCheck = clean.replace(/\^2/g, "²").replace(/\^3/g, "³");
+  if ((activeSystem === "planck" && U[directCheck]) || (activeSystem === "normal" && SI_UNIT_MAP[directCheck])) {
+    return resolveSingleUnit(directCheck);
+  }
+  var parts = clean.split(/([*/])/);
+  var totalV = 1.0;
+  var totalD = cloneDim(ZERO_DIM);
+  var isDiv = false;
+
+  for (var i = 0; i < parts.length; i++) {
+    var token = parts[i].replace(/^\s+|\s+$/g, "");
+    if (!token) continue;
+    if (token === "*") { isDiv = false; continue; }
+    if (token === "/") { isDiv = true; continue; }
+    var expMatch = token.match(/^([a-zA-Z_μθφδΩ]+)\^([+-]?\d+(?:\.\d+)?)$/);
+    var baseUnit = token;
+    var power = 1;
+    if (expMatch) {
+      baseUnit = expMatch[1];
+      power = parseFloat(expMatch[2]);
+    }
+    var uData = resolveSingleUnit(baseUnit);
+    var finalPower = isDiv ? -power : power;
+    totalV *= Math.pow(uData.v, finalPower);
+    totalD = addDim(totalD, uData.d, finalPower);
+  }
+  return { v: totalV, d: totalD };
+}
+
+function identifyDimension(dim) {
+  if (isZeroDim(dim)) return { sym: "", name: "Adimensional", siFactor: 1, siUnit: "", pExp: 0 };
+  for (var i = 0; i < UNITS_DB.length; i++) {
+    if (dimEq(dim, getActiveDim(UNITS_DB[i]))) {
+      return {
+        sym: UNITS_DB[i].sym,
+        name: UNITS_DB[i].name,
+        siFactor: UNITS_DB[i].si,
+        siUnit: UNITS_DB[i].siUnit,
+        pExp: UNITS_DB[i].pExp
+      };
+    }
+  }
+  var bSyms = ["μ", "d", "t", "j", "θ", "n", "i"];
+  var bSI = ["kg", "m", "s", "A", "K", "mol", "cd"];
+  var bPExp = [8, 35, 44, -25, -32, 23, -52];
+  var symP = [];
+  var siP = [];
+  var siFactor = 1;
+  var pExpTotal = 0;
+
+  for (var j = 0; j < dim.length; j++) {
+    var exp = dim[j];
+    if (Math.abs(exp) > 1e-7) {
+      siFactor *= Math.pow(U[bSyms[j]].si, exp);
+      pExpTotal += bPExp[j] * exp;
+      var eStr = exp === 1 ? "" : (exp === 2 ? "²" : (exp === 3 ? "³" : "^" + Number(exp.toFixed(3))));
+      symP.push(bSyms[j] + eStr);
+      siP.push(bSI[j] + (exp === 1 ? "" : "^" + Number(exp.toFixed(3))));
+    }
+  }
+  return {
+    sym: symP.join("·"),
+    name: "Magnitud Compuesta",
+    siFactor: siFactor,
+    siUnit: siP.join("·"),
+    pExp: Math.round(pExpTotal)
+  };
+}
+
+
+function cloneEnv(env) {
+  var copy = {};
+  for (var k in env) {
+    if (env.hasOwnProperty(k)) {
+      copy[k] = { v: env[k].v, d: cloneDim(env[k].d) };
+    }
+  }
+  return copy;
+}
+
+function splitCallArgs(str) {
+  var args = [];
+  var cur = "";
+  var depth = 0;
+  var inBracket = false;
+  for (var i = 0; i < str.length; i++) {
+    var ch = str.charAt(i);
+    if (ch === "[") inBracket = true;
+    else if (ch === "]") inBracket = false;
+    else if (!inBracket) {
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+    }
+    if (ch === "," && depth === 0 && !inBracket) {
+      args.push(cur.replace(/^\s+|\s+$/g, ""));
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.replace(/^\s+|\s+$/g, "")) {
+    args.push(cur.replace(/^\s+|\s+$/g, ""));
+  }
+  return args;
+}
+
+function replaceFuncCalls(expr, fnName, handler) {
+  var idx;
+  while ((idx = expr.indexOf(fnName + "(")) !== -1) {
+    var startArgs = idx + fnName.length + 1;
+    var depth = 1;
+    var inBracket = false;
+    var endIdx = -1;
+    for (var i = startArgs; i < expr.length; i++) {
+      var ch = expr.charAt(i);
+      if (ch === "[") inBracket = true;
+      else if (ch === "]") inBracket = false;
+      else if (!inBracket) {
+        if (ch === "(") depth++;
+        else if (ch === ")") {
+          depth--;
+          if (depth === 0) {
+            endIdx = i;
+            break;
+          }
+        }
+      }
+    }
+    if (endIdx === -1) throw new Error("Paréntesis sin cerrar en " + fnName + "()");
+    var replacement = handler(splitCallArgs(expr.slice(startArgs, endIdx)));
+    expr = expr.slice(0, idx) + replacement + expr.slice(endIdx + 1);
+  }
+  return expr;
+}
+
+function evalMathExpr(rawExpr, env) {
+  if (!env) env = {};
+  var expr = rawExpr.replace(/^\s+|\s+$/g, "")
+    .replace(/²/g, "^2").replace(/³/g, "^3")
+    .replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+  if (!expr) throw new Error("Expresión vacía.");
+
+  expr = replaceFuncCalls(expr, "deriv", function(args) {
+    if (args.length !== 3) throw new Error("deriv() requiere 3 argumentos: deriv(expr, var, punto)");
+    var fnStr = args[0], vName = args[1], ptStr = args[2];
+    var ptObj = evalMathExpr(ptStr, env);
+    var vObj = env[vName] ? env[vName] : { v: ptObj.v, d: ptObj.d };
+    var h = Math.max(1e-6, Math.abs(ptObj.v) * 1e-6);
+
+    var envPlus = cloneEnv(env);
+    envPlus[vName] = { v: ptObj.v + h, d: cloneDim(vObj.d) };
+    var fPlus = evalMathExpr(fnStr, envPlus);
+
+    var envMinus = cloneEnv(env);
+    envMinus[vName] = { v: ptObj.v - h, d: cloneDim(vObj.d) };
+    var fMinus = evalMathExpr(fnStr, envMinus);
+
+    var key = "__tmp_" + Math.random().toString(36).slice(2, 8);
+    env[key] = { v: (fPlus.v - fMinus.v) / (2.0 * h), d: addDim(fPlus.d, vObj.d, -1) };
+    return key;
+  });
+
+  expr = replaceFuncCalls(expr, "integ", function(args) {
+    if (args.length !== 4) throw new Error("integ() requiere 4 argumentos: integ(expr, var, a, b)");
+    var fnStr = args[0], vName = args[1], aStr = args[2], bStr = args[3];
+    var aObj = evalMathExpr(aStr, env);
+    var bObj = evalMathExpr(bStr, env);
+    var vDim = aObj.d;
+    var n = 100;
+    var h = (bObj.v - aObj.v) / n;
+    var sum = 0.0;
+    var fnDim = cloneDim(ZERO_DIM);
+
+    for (var i = 0; i <= n; i++) {
+      var stepEnv = cloneEnv(env);
+      stepEnv[vName] = { v: aObj.v + i * h, d: cloneDim(vDim) };
+      var fx = evalMathExpr(fnStr, stepEnv);
+      if (i === 0) fnDim = fx.d;
+      var weight = (i === 0 || i === n) ? 1.0 : (i % 2 === 1 ? 4.0 : 2.0);
+      sum += weight * fx.v;
+    }
+    var key = "__tmp_" + Math.random().toString(36).slice(2, 8);
+    env[key] = { v: (h / 3.0) * sum, d: addDim(fnDim, vDim, 1) };
+    return key;
+  });
+
+  var rx = /(\d+(?:\.\d+)?(?:e[+-]?\d+)?)|\[([^\]]+)\]|(√|sin|cos|tan|ln|log10|abs)|([a-zA-Z_μθφδΩ][a-zA-Z0-9_μθφδΩ²³]*)|([+\-*/^()])/g;
+  var tokens = [];
+  var m;
+  var last = 0;
+  var consts = getActiveBuiltinConsts();
+
+  while ((m = rx.exec(expr)) !== null) {
+    if (expr.slice(last, m.index).replace(/^\s+|\s+$/g, "")) {
+      throw new Error("Sintaxis no reconocida cerca de \"" + expr.slice(last, m.index).replace(/^\s+|\s+$/g, "") + "\"");
+    }
+    last = rx.lastIndex;
+    if (m[1] !== undefined) {
+      tokens.push({ t: "VAL", v: parseFloat(m[1]), d: cloneDim(ZERO_DIM) });
+    } else if (m[2] !== undefined) {
+      var unitData = resolveUnitToken(m[2]);
+      tokens.push({ t: "UNIT_BRACKET", v: unitData.v, d: unitData.d });
+    } else if (m[3] !== undefined) {
+      tokens.push({ t: "FN", fn: m[3] });
+    } else if (m[4] !== undefined) {
+      var id = m[4];
+      if (env[id] !== undefined) {
+        tokens.push({ t: "VAL", v: env[id].v, d: cloneDim(env[id].d) });
+      } else if (consts[id] !== undefined) {
+        tokens.push({ t: "VAL", v: consts[id].v, d: cloneDim(consts[id].d) });
+      } else {
+        throw new Error("Variable no definida: \"" + id + "\" (si es unidad, escríbela entre corchetes [" + id + "])");
+      }
+    } else if (m[5] !== undefined) {
+      tokens.push({ t: "OP", op: m[5] });
+    }
+  }
+  if (expr.slice(last).replace(/^\s+|\s+$/g, "")) {
+    throw new Error("Error al final: \"" + expr.slice(last).replace(/^\s+|\s+$/g, "") + "\"");
+  }
+
+  var exp = [];
+  for (var j = 0; j < tokens.length; j++) {
+    var c = tokens[j];
+    exp.push(c);
+    if (j < tokens.length - 1) {
+      var nTok = tokens[j + 1];
+      var leftIsVal = (c.t === "VAL" || c.t === "UNIT_BRACKET" || (c.t === "OP" && c.op === ")"));
+      var rightIsVal = (nTok.t === "VAL" || nTok.t === "UNIT_BRACKET" || nTok.t === "FN" || (nTok.t === "OP" && nTok.op === "("));
+      if (leftIsVal && rightIsVal) {
+        exp.push({ t: "OP", op: "*" });
+      }
+    }
+  }
+
+  var prec = { "+": 1, "-": 1, "*": 2, "/": 2, "^": 3 };
+  var vals = [];
+  var ops = [];
+
+  function applyOp() {
+    var top = ops.pop();
+    if (top.t === "FN") {
+      var arg = vals.pop();
+      if (!arg) throw new Error("Falta argumento en " + top.fn + "()");
+      if (top.fn === "√") {
+        if (arg.v < 0) throw new Error("Raíz de número negativo.");
+        vals.push({ v: Math.sqrt(arg.v), d: mulDim(arg.d, 0.5) });
+      } else if (top.fn === "abs") {
+        vals.push({ v: Math.abs(arg.v), d: arg.d });
+      } else {
+        if (!isZeroDim(arg.d)) throw new Error(top.fn + "() requiere argumento adimensional.");
+        var resFn = 0;
+        if (top.fn === "sin") resFn = Math.sin(arg.v);
+        else if (top.fn === "cos") resFn = Math.cos(arg.v);
+        else if (top.fn === "tan") resFn = Math.tan(arg.v);
+        else if (top.fn === "ln") resFn = Math.log(arg.v);
+        else if (top.fn === "log10") resFn = Math.log(arg.v) / Math.LN10;
+        vals.push({ v: resFn, d: cloneDim(ZERO_DIM) });
+      }
+      return;
+    }
+    var b = vals.pop();
+    var a = vals.pop();
+    if (!a || !b) throw new Error("Expresión incompleta.");
+    if (top.op === "+") {
+      if (!dimEq(a.d, b.d)) throw new Error("Choque dimensional en suma (+).");
+      vals.push({ v: a.v + b.v, d: a.d });
+    } else if (top.op === "-") {
+      if (!dimEq(a.d, b.d)) throw new Error("Choque dimensional en resta (-).");
+      vals.push({ v: a.v - b.v, d: a.d });
+    } else if (top.op === "*") {
+      vals.push({ v: a.v * b.v, d: addDim(a.d, b.d, 1) });
+    } else if (top.op === "/") {
+      if (b.v === 0) throw new Error("División por cero.");
+      vals.push({ v: a.v / b.v, d: addDim(a.d, b.d, -1) });
+    } else if (top.op === "^") {
+      if (!isZeroDim(b.d)) throw new Error("El exponente debe ser adimensional.");
+      vals.push({ v: Math.pow(a.v, b.v), d: mulDim(a.d, b.v) });
+    }
+  }
+
+  for (var k = 0; k < exp.length; k++) {
+    var tk = exp[k];
+    if (tk.t === "VAL" || tk.t === "UNIT_BRACKET") {
+      vals.push({ v: tk.v, d: tk.d });
+    } else if (tk.t === "FN") {
+      ops.push(tk);
+    } else if (tk.t === "OP") {
+      if (tk.op === "(") {
+        ops.push(tk);
+      } else if (tk.op === ")") {
+        while (ops.length && ops[ops.length - 1].op !== "(") applyOp();
+        ops.pop();
+        if (ops.length && ops[ops.length - 1].t === "FN") applyOp();
+      } else {
+        if (tk.op === "-" && (k === 0 || (exp[k - 1].t === "OP" && exp[k - 1].op !== ")"))) {
+          vals.push({ v: 0, d: cloneDim(ZERO_DIM) });
+        }
+        while (ops.length && ops[ops.length - 1].op !== "(" &&
+              (ops[ops.length - 1].t === "FN" || prec[ops[ops.length - 1].op] >= prec[tk.op])) {
+          applyOp();
+        }
+        ops.push(tk);
+      }
+    }
+  }
+  while (ops.length) applyOp();
+  if (vals.length !== 1) throw new Error("No se pudo reducir la expresión.");
+  return vals[0];
+}
+
+
+function smartRound(num, dec) {
+  if (dec === undefined) dec = roundDecimals;
+  if (!isFinite(num) || num === 0) return 0;
+  if (dec >= 12) return Number(num.toPrecision(12));
+  var f = Math.pow(10, dec);
+  return Math.round((num + 1e-15) * f) / f;
+}
+
+function extractVars(exprStr) {
+  var consts = getActiveBuiltinConsts();
+  var cleaned = exprStr.replace(/\[[^\]]+\]/g, "");
+  cleaned = cleaned.replace(/\b(integ|deriv)\s*\([^,]+,\s*([a-zA-Z_]\w*)/g, function(m, fn, dummyVar) {
+    return m.replace(new RegExp("\\b" + dummyVar + "\\b", "g"), "");
+  });
+  cleaned = cleaned.replace(/\b(deriv|integ|sin|cos|tan|ln|log10|abs)\b/g, "");
+  var matches = cleaned.match(/[a-zA-Z_μθφδΩ][a-zA-Z0-9_μθφδΩ²³]*/g) || [];
+  var res = [];
+  var seen = {};
+  for (var i = 0; i < matches.length; i++) {
+    var m = matches[i];
+    if (!consts[m] && m.indexOf("__tmp_") !== 0 && !seen[m]) {
+      seen[m] = true;
+      res.push(m);
+    }
+  }
+  return res;
+}
+
+function solveLinearSystem(A, b) {
+  var n = b.length;
+  var M = [];
+  var i, j, k;
+  for (i = 0; i < n; i++) {
+    var row = [];
+    for (j = 0; j < n; j++) row.push(A[i][j]);
+    row.push(b[i]);
+    M.push(row);
+  }
+
+  for (i = 0; i < n; i++) {
+    var maxRow = i;
+    for (k = i + 1; k < n; k++) {
+      if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+    }
+    var tmp = M[i];
+    M[i] = M[maxRow];
+    M[maxRow] = tmp;
+
+    if (Math.abs(M[i][i]) < 1e-12) return null;
+    for (k = i + 1; k < n; k++) {
+      var f = M[k][i] / M[i][i];
+      for (j = i; j <= n; j++) M[k][j] -= f * M[i][j];
+    }
+  }
+
+  var x = [];
+  for (i = 0; i < n; i++) x.push(0);
+  for (i = n - 1; i >= 0; i--) {
+    x[i] = M[i][n];
+    for (j = i + 1; j < n; j++) x[i] -= M[i][j] * x[j];
+    x[i] /= M[i][i];
+  }
+  return x;
+}
+
+function evalNumericOnly(exprStr, env) {
+  var consts = getActiveBuiltinConsts();
+  var expr = exprStr.replace(/^\s+|\s+$/g, "")
+    .replace(/²/g, "^2").replace(/³/g, "^3")
+    .replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+  var rx = /(\d+(?:\.\d+)?(?:e[+-]?\d+)?)|\[([^\]]+)\]|(√|sin|cos|tan|ln|log10|abs)|([a-zA-Z_μθφδΩ][a-zA-Z0-9_μθφδΩ²³]*)|([+\-*/^()])/g;
+  var tokens = [];
+  var m;
+
+  while ((m = rx.exec(expr)) !== null) {
+    if (m[1] !== undefined) tokens.push({ t: "V", v: parseFloat(m[1]) });
+    else if (m[2] !== undefined) tokens.push({ t: "V", v: resolveUnitToken(m[2]).v });
+    else if (m[3] !== undefined) tokens.push({ t: "F", fn: m[3] });
+    else if (m[4] !== undefined) {
+      var id = m[4];
+      var valId = env[id] !== undefined ? env[id].v : (consts[id] !== undefined ? consts[id].v : 1.0);
+      tokens.push({ t: "V", v: valId });
+    } else if (m[5] !== undefined) tokens.push({ t: "O", op: m[5] });
+  }
+
+  var exp = [];
+  for (var i = 0; i < tokens.length; i++) {
+    var c = tokens[i];
+    exp.push(c);
+    if (i < tokens.length - 1) {
+      var nTok = tokens[i + 1];
+      if ((c.t === "V" || (c.t === "O" && c.op === ")")) &&
+          (nTok.t === "V" || nTok.t === "F" || (nTok.t === "O" && nTok.op === "("))) {
+        exp.push({ t: "O", op: "*" });
+      }
+    }
+  }
+
+  var prec = { "+": 1, "-": 1, "*": 2, "/": 2, "^": 3 };
+  var vals = [];
+  var ops = [];
+
+  function apply() {
+    var top = ops.pop();
+    if (top.t === "F") {
+      var a = vals.pop();
+      var res = 0;
+      if (top.fn === "√") res = Math.sqrt(a);
+      else if (top.fn === "abs") res = Math.abs(a);
+      else if (top.fn === "sin") res = Math.sin(a);
+      else if (top.fn === "cos") res = Math.cos(a);
+      else if (top.fn === "tan") res = Math.tan(a);
+      else if (top.fn === "ln") res = Math.log(a);
+      else if (top.fn === "log10") res = Math.log(a) / Math.LN10;
+      vals.push(res);
+      return;
+    }
+    var b = vals.pop();
+    var a = vals.pop();
+    if (top.op === "+") vals.push(a + b);
+    else if (top.op === "-") vals.push(a - b);
+    else if (top.op === "*") vals.push(a * b);
+    else if (top.op === "/") vals.push(a / b);
+    else if (top.op === "^") vals.push(Math.pow(a, b));
+  }
+
+  for (var k = 0; k < exp.length; k++) {
+    var tk = exp[k];
+    if (tk.t === "V") vals.push(tk.v);
+    else if (tk.t === "F") ops.push(tk);
+    else if (tk.t === "O") {
+      if (tk.op === "(") ops.push(tk);
+      else if (tk.op === ")") {
+        while (ops.length && ops[ops.length - 1].op !== "(") apply();
+        ops.pop();
+        if (ops.length && ops[ops.length - 1].t === "F") apply();
+      } else {
+        if (tk.op === "-" && (k === 0 || (exp[k - 1].t === "O" && exp[k - 1].op !== ")"))) vals.push(0);
+        while (ops.length && ops[ops.length - 1].op !== "(" &&
+              (ops[ops.length - 1].t === "F" || prec[ops[ops.length - 1].op] >= prec[tk.op])) {
+          apply();
+        }
+        ops.push(tk);
+      }
+    }
+  }
+  while (ops.length) apply();
+  return vals[0];
+}
+
+function evalAxisOnly(exprStr, env, target, targetAxisVal, axis) {
+  var customEnv = {};
+  for (var k in env) {
+    if (env.hasOwnProperty(k)) {
+      customEnv[k] = { v: env[k].v, d: [env[k].d[axis], 0, 0, 0, 0, 0, 0] };
+    }
+  }
+  customEnv[target] = { v: 1.5, d: [targetAxisVal, 0, 0, 0, 0, 0, 0] };
+  return evalMathExpr(exprStr, customEnv).d[0];
+}
+
+function deduceUnknownDimension(lhs, rhs, target, val, env, lineNum) {
+  var candidates = [cloneDim(ZERO_DIM)];
+  for (var uIdx = 0; uIdx < UNITS_DB.length; uIdx++) {
+    candidates.push(getActiveDim(UNITS_DB[uIdx]));
+  }
+  for (var cIdx = 0; cIdx < candidates.length; cIdx++) {
+    try {
+      var testEnv = cloneEnv(env);
+      testEnv[target] = { v: val, d: candidates[cIdx] };
+      if (dimEq(evalMathExpr(lhs, testEnv).d, evalMathExpr(rhs, testEnv).d)) return candidates[cIdx];
+    } catch (e) {}
+  }
+  var deduced = cloneDim(ZERO_DIM);
+  for (var axis = 0; axis < 7; axis++) {
+    try {
+      var l0 = evalAxisOnly(lhs, env, target, 0, axis);
+      var r0 = evalAxisOnly(rhs, env, target, 0, axis);
+      var l1 = evalAxisOnly(lhs, env, target, 1, axis);
+      var r1 = evalAxisOnly(rhs, env, target, 1, axis);
+      var slope = (l1 - r1) - (l0 - r0);
+      if (Math.abs(slope) > 1e-6) deduced[axis] = Math.round((-(l0 - r0) / slope) * 2) / 2;
+    } catch (e2) {}
+  }
+  var finalEnv = cloneEnv(env);
+  finalEnv[target] = { v: val, d: deduced };
+  if (!dimEq(evalMathExpr(lhs, finalEnv).d, evalMathExpr(rhs, finalEnv).d)) {
+    throw new Error("Línea " + lineNum + ": Inconsistencia dimensional al despejar \"" + target + "\".");
+  }
+  return deduced;
+}
+
+
+function solveCoupledBlock(eqList, unknowns, env) {
+  var n = unknowns.length;
+  if (eqList.length !== n) return false;
+
+  function evalF(xVec) {
+    var testEnv = cloneEnv(env);
+    for (var idx = 0; idx < n; idx++) {
+      testEnv[unknowns[idx]] = { v: xVec[idx], d: cloneDim(ZERO_DIM) };
+    }
+    var out = [];
+    for (var e = 0; e < n; e++) {
+      out.push(evalNumericOnly(eqList[e].lhs, testEnv) - evalNumericOnly(eqList[e].rhs, testEnv));
+    }
+    return out;
+  }
+
+  var seeds = [1.0, 5.0, -1.0, 0.1, 10.0];
+  var x = [];
+  var converged = false;
+
+  for (var sIdx = 0; sIdx < seeds.length; sIdx++) {
+    x = [];
+    for (var z = 0; z < n; z++) x.push(seeds[sIdx]);
+    for (var iter = 0; iter < 80; iter++) {
+      var f0 = evalF(x);
+      var maxErr = 0;
+      for (var m = 0; m < n; m++) {
+        if (Math.abs(f0[m]) > maxErr) maxErr = Math.abs(f0[m]);
+      }
+      if (maxErr < 1e-10) { converged = true; break; }
+
+      var J = [];
+      for (var r = 0; r < n; r++) {
+        var rArr = [];
+        for (var c = 0; c < n; c++) rArr.push(0);
+        J.push(rArr);
+      }
+
+      for (var j = 0; j < n; j++) {
+        var h = Math.max(1e-7, Math.abs(x[j]) * 1e-7);
+        var xPert = x.slice(0);
+        xPert[j] += h;
+        var f1 = evalF(xPert);
+        for (var i = 0; i < n; i++) J[i][j] = (f1[i] - f0[i]) / h;
+      }
+
+      var negF0 = [];
+      for (var nf = 0; nf < n; nf++) negF0.push(-f0[nf]);
+      var dx = solveLinearSystem(J, negF0);
+      if (!dx) break;
+      for (var u = 0; u < n; u++) x[u] += dx[u];
+    }
+    var allFinite = true;
+    for (var chk = 0; chk < n; chk++) {
+      if (!isFinite(x[chk])) allFinite = false;
+    }
+    if (converged && allFinite) break;
+  }
+  if (!converged) return false;
+
+  var dims = [];
+  for (var dIdx = 0; dIdx < n; dIdx++) dims.push(cloneDim(ZERO_DIM));
+
+  for (var axis = 0; axis < 7; axis++) {
+    var A = [];
+    var b = [];
+    for (var eqIdx = 0; eqIdx < n; eqIdx++) {
+      var eq = eqList[eqIdx];
+      var baseEnv = {};
+      for (var k in env) {
+        if (env.hasOwnProperty(k)) baseEnv[k] = { v: env[k].v, d: [env[k].d[axis], 0, 0, 0, 0, 0, 0] };
+      }
+      for (var uk = 0; uk < n; uk++) {
+        baseEnv[unknowns[uk]] = { v: x[uk] || 1.5, d: [0, 0, 0, 0, 0, 0, 0] };
+      }
+      var res0 = evalMathExpr(eq.lhs, baseEnv).d[0] - evalMathExpr(eq.rhs, baseEnv).d[0];
+      var row = [];
+      for (var col = 0; col < n; col++) {
+        var pertEnv = cloneEnv(baseEnv);
+        pertEnv[unknowns[col]] = { v: x[col] || 1.5, d: [1, 0, 0, 0, 0, 0, 0] };
+        var res1 = evalMathExpr(eq.lhs, pertEnv).d[0] - evalMathExpr(eq.rhs, pertEnv).d[0];
+        row.push(res1 - res0);
+      }
+      A.push(row);
+      b.push(-res0);
+    }
+    var solAxis = solveLinearSystem(A, b);
+    if (solAxis) {
+      for (var sa = 0; sa < n; sa++) dims[sa][axis] = Math.round(solAxis[sa] * 2) / 2;
+    }
+  }
+
+  for (var fIdx = 0; fIdx < n; fIdx++) {
+    env[unknowns[fIdx]] = { v: x[fIdx], d: dims[fIdx] };
+  }
+  for (var vIdx = 0; vIdx < n; vIdx++) {
+    var l = evalMathExpr(eqList[vIdx].lhs, env);
+    var rVal = evalMathExpr(eqList[vIdx].rhs, env);
+    if (!dimEq(l.d, rVal.d)) throw new Error("Línea " + eqList[vIdx].lineNum + ": Choque dimensional en sistema acoplado.");
+    eqList[vIdx].solved = true;
+  }
+  return true;
+}
+
+
+function solveSystem(lines, initialEnv) {
+  var env = initialEnv ? cloneEnv(initialEnv) : {};
+  var equations = [];
+  for (var i = 0; i < lines.length; i++) {
+    var lineNum = i + 1;
+    var line = lines[i].replace(/"[^"]*"/g, "").replace(/\/\/.*$/, "").replace(/^\s+|\s+$/g, "");
+    if (!line || line.indexOf("param(") === 0) continue;
+    if (line.indexOf("=") === -1) {
+      equations.push({ lineNum: lineNum, lhs: "res_" + lineNum, rhs: line, solved: false });
+      continue;
+    }
+    var parts = line.split("=");
+    if (parts.length !== 2) throw new Error("Línea " + lineNum + ": Demasiados signos \"=\" en \"" + line + "\".");
+    equations.push({
+      lineNum: lineNum,
+      lhs: parts[0].replace(/^\s+|\s+$/g, ""),
+      rhs: parts[1].replace(/^\s+|\s+$/g, ""),
+      solved: false
+    });
+  }
+
+  var progress = true;
+  var passes = 0;
+  while (progress && passes < 50) {
+    progress = false;
+    passes++;
+    for (var eIdx = 0; eIdx < equations.length; eIdx++) {
+      var eq = equations[eIdx];
+      if (eq.solved) continue;
+      var lhsAll = extractVars(eq.lhs);
+      var rhsAll = extractVars(eq.rhs);
+      var lhsVars = [];
+      var rhsVars = [];
+      var seenU = {};
+      var allUnknowns = [];
+
+      for (var a = 0; a < lhsAll.length; a++) {
+        if (env[lhsAll[a]] === undefined) {
+          lhsVars.push(lhsAll[a]);
+          if (!seenU[lhsAll[a]]) { seenU[lhsAll[a]] = true; allUnknowns.push(lhsAll[a]); }
+        }
+      }
+      for (var b = 0; b < rhsAll.length; b++) {
+        if (env[rhsAll[b]] === undefined) {
+          rhsVars.push(rhsAll[b]);
+          if (!seenU[rhsAll[b]]) { seenU[rhsAll[b]] = true; allUnknowns.push(rhsAll[b]); }
+        }
+      }
+
+      if (allUnknowns.length === 0) {
+        var lVal = evalMathExpr(eq.lhs, cloneEnv(env));
+        var rVal = evalMathExpr(eq.rhs, cloneEnv(env));
+        if (!dimEq(lVal.d, rVal.d)) {
+          throw new Error("Línea " + eq.lineNum + ": Choque dimensional [" + identifyDimension(lVal.d).name + "] ≠ [" + identifyDimension(rVal.d).name + "]");
+        }
+        eq.solved = true;
+        progress = true;
+        continue;
+      }
+      if (allUnknowns.length === 1 && eq.lhs === allUnknowns[0] && rhsVars.length === 0) {
+        env[eq.lhs] = evalMathExpr(eq.rhs, cloneEnv(env));
+        eq.solved = true;
+        progress = true;
+        continue;
+      }
+      if (allUnknowns.length === 1 && eq.rhs === allUnknowns[0] && lhsVars.length === 0) {
+        env[eq.rhs] = evalMathExpr(eq.lhs, cloneEnv(env));
+        eq.solved = true;
+        progress = true;
+        continue;
+      }
+      if (allUnknowns.length === 1) {
+        var target = allUnknowns[0];
+        var seeds = [1.0, 10.0, 0.01, -1.0, 100.0];
+        var x = 1.0;
+        var converged = false;
+
+        for (var s = 0; s < seeds.length; s++) {
+          x = seeds[s];
+          for (var it = 0; it < 60; it++) {
+            var testEnv0 = cloneEnv(env);
+            testEnv0[target] = { v: x, d: cloneDim(ZERO_DIM) };
+            var fx = evalNumericOnly(eq.lhs, testEnv0) - evalNumericOnly(eq.rhs, testEnv0);
+            if (Math.abs(fx) < 1e-11) { converged = true; break; }
+
+            var h = Math.max(1e-7, Math.abs(x) * 1e-7);
+            var envP = cloneEnv(env); envP[target] = { v: x + h, d: cloneDim(ZERO_DIM) };
+            var envM = cloneEnv(env); envM[target] = { v: x - h, d: cloneDim(ZERO_DIM) };
+            var dfx = ((evalNumericOnly(eq.lhs, envP) - evalNumericOnly(eq.rhs, envP)) -
+                       (evalNumericOnly(eq.lhs, envM) - evalNumericOnly(eq.rhs, envM))) / (2.0 * h);
+            if (Math.abs(dfx) < 1e-15) break;
+            x = x - fx / dfx;
+          }
+          if (converged && isFinite(x)) break;
+        }
+        if (!converged) throw new Error("Línea " + eq.lineNum + ": No se pudo converger para \"" + target + "\".");
+        env[target] = { v: x, d: deduceUnknownDimension(eq.lhs, eq.rhs, target, x, env, eq.lineNum) };
+        eq.solved = true;
+        progress = true;
+      }
+    }
+
+    if (!progress) {
+      var pending = [];
+      var coupledSet = {};
+      var coupledVars = [];
+      for (var p = 0; p < equations.length; p++) {
+        if (!equations[p].solved) {
+          pending.push(equations[p]);
+          var ev = extractVars(equations[p].lhs).concat(extractVars(equations[p].rhs));
+          for (var v = 0; v < ev.length; v++) {
+            if (env[ev[v]] === undefined && !coupledSet[ev[v]]) {
+              coupledSet[ev[v]] = true;
+              coupledVars.push(ev[v]);
+            }
+          }
+        }
+      }
+      if (pending.length >= 2 && coupledVars.length === pending.length && solveCoupledBlock(pending, coupledVars, env)) {
+        progress = true;
+      }
+    }
+  }
+
+  var unsolvedMsgs = [];
+  for (var uCheck = 0; uCheck < equations.length; uCheck++) {
+    if (!equations[uCheck].solved) unsolvedMsgs.push("Línea " + equations[uCheck].lineNum);
+  }
+  if (unsolvedMsgs.length > 0) throw new Error("Faltan datos para despejar: " + unsolvedMsgs.join(", "));
+  return { env: env, passes: passes };
+}
+
+function renderResultTable(env, passes, titleMsg) {
+  var solBody = document.getElementById("solution-body");
+  var iterBadge = document.getElementById("iter-badge");
+  var keys = [];
+  for (var k in env) {
+    if (env.hasOwnProperty(k) && k.indexOf("__tmp_") !== 0) keys.push(k);
+  }
+
+  if (keys.length === 0) {
+    solBody.innerHTML = "<div class=\"status-msg info\">Escribe al menos una operación o ecuación.</div>";
+    return;
+  }
+
+  lastSolvedEnv = env;
+  iterBadge.textContent = passes ? "Convergió en " + passes + " iter." : "Directo";
+
+  var isNormal = activeSystem === "normal";
+  var headers = isNormal
+    ? "<th>Variable / Expresión</th><th>Normal SI</th><th>Intuición Planck (e⁰)</th><th>Planck Puro (e±3x)</th>"
+    : "<th>Variable / Expresión</th><th>Nativo (e⁰)</th><th>Planck (e±3x)</th><th>Sombra SI</th>";
+
+  var tableHTML = "<div class=\"status-msg\">✓ " + titleMsg + "</div><table class=\"sol-table\"><thead><tr>" + headers + "</tr></thead><tbody>";
+
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    var item = env[key];
+    var info = identifyDimension(item.d);
+    var pExp = Math.round(info.pExp / 3) * 3;
+    var pVal = item.v * Math.pow(10, info.pExp - pExp);
+
+    if (Math.abs(pVal) !== 0) {
+      while (Math.abs(pVal) >= 1000) { pExp += 3; pVal /= 1000; }
+      while (Math.abs(pVal) < 0.001) { pExp -= 3; pVal *= 1000; }
+    }
+    var pTag = info.sym
+      ? smartRound(pVal) + " " + info.sym + " <small>e" + (pExp >= 0 ? "+" + pExp : pExp) + "</small>"
+      : String(smartRound(item.v));
+    var siVal = item.v * info.siFactor;
+
+    var cols = isNormal
+      ? "<td class=\"col-nat\">" + smartRound(siVal) + " " + info.siUnit + "</td>" +
+        "<td class=\"col-si\">" + smartRound(item.v) + " " + info.sym + "</td>" +
+        "<td class=\"col-plk\">" + pTag + "</td>"
+      : "<td class=\"col-nat\">" + smartRound(item.v) + " " + info.sym + "</td>" +
+        "<td class=\"col-plk\">" + pTag + "</td>" +
+        "<td class=\"col-si\">" + smartRound(siVal) + " " + info.siUnit + "</td>";
+
+    tableHTML += "<tr><td class=\"col-var\">" + key + "<div style=\"font-size:0.7rem;color:var(--muted);font-weight:400;\">" + info.name + "</div></td>" + cols + "</tr>";
+  }
+
+  tableHTML += "</tbody></table>";
+  solBody.innerHTML = tableHTML;
+}
+
+
+function runQuickCalc() {
+  var solBody = document.getElementById("solution-body");
+  var iterBadge = document.getElementById("iter-badge");
+  var raw = document.getElementById("quick-input").value.replace(/^\s+|\s+$/g, "");
+
+  if (!raw) {
+    solBody.innerHTML = "<div class=\"status-msg info\">Escribe una operación en la barra superior.</div>";
+    return;
+  }
+
+  try {
+    var cleanExpr = raw.indexOf("=") !== -1 ? raw.split("=")[1].replace(/^\s+|\s+$/g, "") : raw;
+    var res = evalMathExpr(cleanExpr, {});
+    renderResultTable({ "Resultado": res }, null, "Operación directa evaluada.");
+  } catch (err) {
+    iterBadge.textContent = "Aviso";
+    solBody.innerHTML = "<div class=\"status-msg info\">ℹ " + err.message + "</div>";
+  }
+}
+
+function runScript() {
+  var mode = document.getElementById("mode-select").value;
+  if (mode === "quick") { runQuickCalc(); return; }
+
+  var rawText = document.getElementById("code-editor").value;
+  var solBody = document.getElementById("solution-body");
+  var paramSec = document.getElementById("param-section");
+  var iterBadge = document.getElementById("iter-badge");
+  paramSec.className = "param-section";
+
+  try {
+    var lines = rawText.split("\n");
+    var paramDirective = null;
+    for (var i = 0; i < lines.length; i++) {
+      var clean = lines[i].replace(/"[^"]*"/g, "").replace(/\/\/.*$/, "").replace(/^\s+|\s+$/g, "");
+      var pm = clean.match(/^param\(\s*([a-zA-Z_]\w*)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*(\d+)\s*\)$/);
+      if (pm) {
+        var startEval = evalMathExpr(pm[2]);
+        var endEval = evalMathExpr(pm[3]);
+        if (!dimEq(startEval.d, endEval.d)) throw new Error("param(): inicio y fin deben tener la misma unidad.");
+        paramDirective = {
+          varName: pm[1],
+          start: startEval.v,
+          end: endEval.v,
+          dim: startEval.d,
+          steps: Math.max(2, parseInt(pm[4], 10))
+        };
+      }
+    }
+
+    if (paramDirective) {
+      var rows = [];
+      var varNames = [];
+      var subLines = [];
+      for (var lIdx = 0; lIdx < lines.length; lIdx++) {
+        var cl = lines[lIdx].replace(/"[^"]*"/g, "").replace(/\/\/.*$/, "").replace(/^\s+|\s+$/g, "");
+        if (cl.indexOf("param(") !== 0) subLines.push(lines[lIdx]);
+      }
+
+      for (var s = 0; s < paramDirective.steps; s++) {
+        var val = paramDirective.start + (s / (paramDirective.steps - 1)) * (paramDirective.end - paramDirective.start);
+        var initEnv = {};
+        initEnv[paramDirective.varName] = { v: val, d: paramDirective.dim };
+        var solvedStep = solveSystem(subLines, initEnv);
+        if (s === 0) {
+          for (var vk in solvedStep.env) {
+            if (solvedStep.env.hasOwnProperty(vk) && vk.indexOf("__tmp_") !== 0) varNames.push(vk);
+          }
+        }
+        rows.push(solvedStep.env);
+      }
+
+      lastSolvedEnv = rows[rows.length - 1];
+      iterBadge.textContent = "Paramétrico (" + paramDirective.steps + " pasos)";
+      solBody.innerHTML = "<div class=\"status-msg\">✓ Tabla Paramétrica generada para <strong>" + paramDirective.varName + "</strong> (" + paramDirective.steps + " ejecuciones).</div>";
+
+      paramSec.className = "param-section visible";
+      document.getElementById("param-title").textContent = "TABLA PARAMÉTRICA: " + paramDirective.varName + " de " + smartRound(paramDirective.start) + " a " + smartRound(paramDirective.end);
+
+      var html = "<table class=\"sol-table\"><thead><tr><th>Paso</th>";
+      for (var hIdx = 0; hIdx < varNames.length; hIdx++) {
+        var dimInfo = identifyDimension(rows[0][varNames[hIdx]].d);
+        html += "<th>" + varNames[hIdx] + " (" + (dimInfo.sym || "escalar") + ")</th>";
+      }
+      html += "</tr></thead><tbody>";
+
+      for (var rIdx = 0; rIdx < rows.length; rIdx++) {
+        html += "<tr><td style=\"color:var(--muted);\">" + (rIdx + 1) + "</td>";
+        for (var cIdx = 0; cIdx < varNames.length; cIdx++) {
+          var item = rows[rIdx][varNames[cIdx]];
+          var dInfo = identifyDimension(item.d);
+          var siVal = smartRound(item.v * dInfo.siFactor);
+          html += "<td><span class=\"col-nat\">" + smartRound(item.v) + " " + dInfo.sym + "</span> <span style=\"color:var(--muted);font-size:0.74rem;\">(" + siVal + " " + dInfo.siUnit + ")</span></td>";
+        }
+        html += "</tr>";
+      }
+      html += "</tbody></table>";
+      document.getElementById("param-table-wrap").innerHTML = html;
+      return;
+    }
+
+    var solvedAll = solveSystem(lines);
+    var keys = [];
+    for (var k in solvedAll.env) {
+      if (solvedAll.env.hasOwnProperty(k) && k.indexOf("__tmp_") !== 0) keys.push(k);
+    }
+    renderResultTable(solvedAll.env, solvedAll.passes, "Cálculo completado (" + keys.length + " resultado" + (keys.length === 1 ? "" : "s") + ").");
+
+  } catch (err) {
+    iterBadge.textContent = "Aviso";
+    solBody.innerHTML = "<div class=\"status-msg info\">ℹ " + err.message + "</div>";
+  }
+}
+
+function renderUnitButtons() {
+  var rowTop = document.getElementById("units-row-top");
+  var rowBottom = document.getElementById("units-row-bottom");
+  rowTop.innerHTML = "";
+  rowBottom.innerHTML = "";
+
+  for (var i = 0; i < UNITS_DB.length; i++) {
+    (function(u, index) {
+      var btn = document.createElement("button");
+      btn.className = "t-btn unit";
+      var mainSym = activeSystem === "planck" ? u.sym : u.siUnit;
+      var hintSym = activeSystem === "planck" ? u.siUnit : u.sym;
+      btn.innerHTML = "<span>" + mainSym + "</span><small style=\"font-size:0.65rem; color:var(--muted); font-weight:400;\">" + hintSym + "</small>";
+      btn.title = u.name + ": [" + mainSym + "] (Equivale a [" + hintSym + "])";
+      btn.onclick = function() { insertCode("1 [" + mainSym + "]"); };
+      if (index < 10) rowTop.appendChild(btn);
+      else rowBottom.appendChild(btn);
+    })(UNITS_DB[i], i);
+  }
+}
+
+
+function insertCode(str) {
+  var mode = document.getElementById("mode-select").value;
+  var targetInput = mode === "quick" ? document.getElementById("quick-input") : document.getElementById("code-editor");
+  var s = targetInput.selectionStart;
+  var e = targetInput.selectionEnd;
+  var t = targetInput.value;
+  targetInput.value = t.slice(0, s) + str + t.slice(e);
+  targetInput.focus();
+  targetInput.selectionStart = targetInput.selectionEnd = s + str.length;
+}
+
+function getTemplate(type) {
+  var isPlanck = activeSystem === "planck";
+  if (type === "ees") {
+    return isPlanck
+      ? "E_cinetica = 0.5 * masa * vel^2\nE_cinetica = 100 [e]\nmasa = 8 [μ]\npotencia = E_cinetica / 2 [t]"
+      : "E_cinetica = 0.5 * masa * vel^2\nE_cinetica = 100 [J]\nmasa = 8 [kg]\npotencia = E_cinetica / 2 [s]";
+  }
+  if (type === "matlab") {
+    return isPlanck
+      ? "m = 10 [μ]\nfuerza_peso = m * g_tierra\ntrabajo = integ(fuerza_peso, x, 0 [d], 5 [d])\nv_final = √(2 * trabajo / m)"
+      : "m = 10 [kg]\nfuerza_peso = m * g_tierra\ntrabajo = integ(fuerza_peso, x, 0 [m], 5 [m])\nv_final = √(2 * trabajo / m)";
+  }
+  if (type === "param") {
+    return isPlanck
+      ? "m = 4 [μ]\nE = 0.5 * m * v^2\nparam(v, 1 [v], 10 [v], 5)"
+      : "m = 4 [kg]\nE = 0.5 * m * v^2\nparam(v, 1 [m/s], 10 [m/s], 5)";
+  }
+  return "";
+}
+
+document.getElementById("system-select").onchange = function() {
+  activeSystem = this.value;
+  var badge = document.getElementById("sys-badge");
+  if (badge) badge.textContent = activeSystem === "planck" ? "v5 · PLANCK NATURALIZADO" : "v5 · NORMAL SI (EES CLÁSICO)";
+  document.getElementById("code-editor").value = "";
+  document.getElementById("quick-input").value = "";
+  lastSolvedEnv = null;
+  document.getElementById("param-section").className = "param-section";
+  document.getElementById("iter-badge").textContent = "Listo";
+  document.getElementById("solution-body").innerHTML = "<div class=\"status-msg\">Teclado cambiado a <strong>" + (activeSystem === "planck" ? "Planck e⁰" : "Normal SI") + "</strong>.</div>";
+  renderUnitButtons();
+};
+
+var tBtns = document.querySelectorAll(".t-btn[data-ins]");
+for (var tb = 0; tb < tBtns.length; tb++) {
+  (function(btn) {
+    btn.onclick = function() { insertCode(btn.getAttribute("data-ins")); };
+  })(tBtns[tb]);
+}
+
+document.getElementById("template-select").onchange = function() {
+  if (!this.value) return;
+  document.getElementById("mode-select").value = "editor";
+  document.getElementById("quick-calc-box").className = "quick-calc-box";
+  document.getElementById("editor-pane").style.display = "flex";
+  document.getElementById("workspace").style.gridTemplateColumns = "1.15fr 1fr";
+  document.getElementById("code-editor").value = getTemplate(this.value);
+  this.value = "";
+  runScript();
+};
+
+var STORAGE_KEY = "motorPlanck_sesiones_v5";
+
+function refreshSessionsDropdown() {
+  var sel = document.getElementById("saved-sessions");
+  var data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  var count = 0;
+  for (var k in data) { if (data.hasOwnProperty(k)) count++; }
+  sel.innerHTML = "<option value=\"\">-- Modelos guardados (" + count + ") --</option>";
+  for (var name in data) {
+    if (data.hasOwnProperty(name)) {
+      var opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      sel.appendChild(opt);
+    }
+  }
+}
+
+document.getElementById("btn-save-session").onclick = function() {
+  var code = document.getElementById("code-editor").value.replace(/^\s+|\s+$/g, "");
+  if (!code) return alert("Escribe primero tus ecuaciones en el editor.");
+  var name = prompt("Nombre para guardar este modelo:");
+  if (!name || !name.replace(/^\s+|\s+$/g, "")) return;
+  var data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  data[name.replace(/^\s+|\s+$/g, "")] = code;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  refreshSessionsDropdown();
+  document.getElementById("saved-sessions").value = name.replace(/^\s+|\s+$/g, "");
+};
+
+document.getElementById("saved-sessions").onchange = function() {
+  if (!this.value) return;
+  var data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  if (data[this.value]) {
+    document.getElementById("mode-select").value = "editor";
+    document.getElementById("quick-calc-box").className = "quick-calc-box";
+    document.getElementById("editor-pane").style.display = "flex";
+    document.getElementById("workspace").style.gridTemplateColumns = "1.15fr 1fr";
+    document.getElementById("code-editor").value = data[this.value];
+    runScript();
+  }
+};
+
+document.getElementById("btn-del-session").onclick = function() {
+  var sel = document.getElementById("saved-sessions");
+  if (!sel.value) return;
+  var data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  delete data[sel.value];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  refreshSessionsDropdown();
+};
+
+document.getElementById("btn-export-txt").onclick = function() {
+  var code = document.getElementById("code-editor").value.replace(/^\s+|\s+$/g, "");
+  if (!lastSolvedEnv && !code) return alert("No hay resultados para exportar todavía.");
+  var report = "=== REPORTE TERMINAL SERIE G (PLANCK NATURALIZADO e⁰) ===\n\n";
+  report += "--- ECUACIONES ---\n" + (code || document.getElementById("quick-input").value) + "\n\n";
+  if (lastSolvedEnv) {
+    report += "--- RESULTADOS (3 ESCALAS) ---\n";
+    for (var k in lastSolvedEnv) {
+      if (lastSolvedEnv.hasOwnProperty(k) && k.indexOf("__tmp_") !== 0) {
+        var item = lastSolvedEnv[k];
+        var info = identifyDimension(item.d);
+        var siVal = item.v * info.siFactor;
+        report += k + " (" + info.name + "): " + smartRound(item.v) + " " + info.sym + "  |  SI: " + smartRound(siVal) + " " + info.siUnit + "\n";
+      }
+    }
+  }
+  var blob = new Blob([report], { type: "text/plain;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "calculo_serie_g.txt";
+  a.click();
+};
+
+document.getElementById("mode-select").onchange = function() {
+  var isQuick = this.value === "quick";
+  document.getElementById("quick-calc-box").className = isQuick ? "quick-calc-box active" : "quick-calc-box";
+  document.getElementById("editor-pane").style.display = isQuick ? "none" : "flex";
+  document.getElementById("workspace").style.gridTemplateColumns = isQuick ? "1fr" : "1.15fr 1fr";
+  document.getElementById("param-section").className = "param-section";
+  document.getElementById("iter-badge").textContent = "Listo";
+  document.getElementById("solution-body").innerHTML = "<div class=\"status-msg\">Listo para calcular.</div>";
+  if (isQuick) document.getElementById("quick-input").focus();
+};
+
+document.getElementById("round-select").onchange = function() {
+  roundDecimals = parseInt(this.value, 10);
+  runScript();
+};
+
+document.getElementById("btn-run").onclick = runScript;
+document.getElementById("btn-quick-run").onclick = runQuickCalc;
+
+document.getElementById("btn-clear").onclick = function() {
+  document.getElementById("code-editor").value = "";
+  document.getElementById("quick-input").value = "";
+  document.getElementById("solution-body").innerHTML = "<div class=\"status-msg\">Limpio.</div>";
+  document.getElementById("param-section").className = "param-section";
+  document.getElementById("iter-badge").textContent = "Listo";
+  lastSolvedEnv = null;
+};
+
+document.getElementById("code-editor").onkeydown = function(e) {
+  e = e || window.event;
+  if ((e.ctrlKey || e.metaKey) && e.keyCode === 13) {
+    if (e.preventDefault) e.preventDefault();
+    runScript();
+  }
+};
+
+document.getElementById("quick-input").onkeydown = function(e) {
+  e = e || window.event;
+  if (e.keyCode === 13) {
+    if (e.preventDefault) e.preventDefault();
+    runQuickCalc();
+  }
+};
+
+renderUnitButtons();
+refreshSessionsDropdown();
+
+/* =========================================================================
+   MÓDULO 2: RELOJ ORBITAL 365 (CERO BISIESTOS · 24 FRANJAS TOPOLÓGICAS)
+   ========================================================================= */
+function pad2(n) {
+  n = Math.floor(Math.abs(n));
+  return n < 10 ? "0" + n : String(n);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+var _eqCache = {};
+
+function getDeltaT(gYr) {
+  var t = (gYr - 2000) / 100.0;
+  if (gYr >= 2005 && gYr <= 2050) return 62.92 + 0.32217 * (gYr - 2000) + 0.005589 * Math.pow(gYr - 2000, 2);
+  if (gYr > 2050 && gYr <= 2150) return -20.0 + 32.0 * t * t - 0.5628 * (2150 - gYr);
+  return -20.0 + 32.0 * t * t;
+}
+
+function getAutumnEquinoxMeridian(gYr) {
+  if (_eqCache[gYr]) return _eqCache[gYr];
+  var VSOP_L0 = [[3341656,4.6692568,6283.07585],[34894,4.6261,12566.1517],[3497,2.7441,5753.3849],[3418,2.8289,3.5231],[3136,3.6277,77713.7715],[2676,4.4181,7860.4194],[2343,6.1352,3930.2097],[1324,0.7425,11506.7698],[1273,2.0371,529.691],[1199,1.1096,1577.3435],[990,5.233,5884.927],[902,2.045,26.298],[857,3.508,398.149],[780,1.179,5223.694],[753,2.533,5507.553],[505,4.583,18849.228],[492,4.205,775.523],[357,2.92,0.067],[317,5.849,11790.629],[284,1.899,796.298],[271,0.315,10977.079],[243,0.345,5486.778],[206,4.806,2544.314],[205,1.869,5573.143],[202,2.458,6069.777],[156,0.833,213.299],[132,3.411,2942.463],[126,1.083,20.775],[115,0.645,0.98],[103,0.636,4694.003],[102,0.976,15720.839],[102,4.267,7.114],[99,6.21,2146.17],[98,0.68,155.42],[86,5.98,161000.69],[85,1.3,6275.96],[85,3.67,71430.7],[80,1.81,17260.15],[79,3.04,12036.46],[75,1.76,5088.63],[74,3.5,3154.69],[74,4.68,801.82],[70,0.83,9437.76],[62,3.98,8827.39],[61,1.82,7084.9],[57,2.78,6286.6],[56,4.39,14143.5],[56,3.47,6279.55],[52,0.19,12139.55],[52,1.33,1748.02],[51,0.28,5856.48],[49,0.49,1194.45],[41,5.37,8429.24],[41,2.4,19651.05],[39,6.17,10447.39],[37,6.04,10213.29],[37,2.57,1059.38],[36,1.71,2352.87],[36,1.78,6812.77]];
+  var VSOP_L1 = [[206059,2.678235,6283.07585],[4303,2.6351,12566.1517],[425,1.59,3.523],[119,5.796,26.298],[109,2.966,1577.344],[93,2.59,18849.23],[72,1.14,529.69],[68,1.87,398.15],[67,4.41,5507.55],[59,2.89,5223.69],[56,2.17,155.42],[45,0.4,796.3],[36,0.47,775.52],[29,2.65,7.11],[21,5.34,0.98],[19,1.85,5486.78],[19,4.97,213.3],[17,2.99,6275.96],[16,0.03,2544.31]];
+  var VSOP_L2 = [[8720,1.0721,6283.0758],[309,0.867,12566.152],[27,0.05,3.52],[16,5.19,26.3],[16,3.68,155.42]];
+  var VSOP_L3 = [[289,5.844,6283.076],[17,5.49,12566.15]];
+
+  function sunState(jde) {
+    var tau = (jde - 2451545.0) / 365250.0;
+    var T = tau * 10.0;
+    function sum(arr) {
+      var s = 0;
+      for (var i = 0; i < arr.length; i++) {
+        s += arr[i][0] * Math.cos(arr[i][1] + arr[i][2] * tau);
+      }
+      return s;
+    }
+    var L = (sum(VSOP_L0) + sum(VSOP_L1) * tau + sum(VSOP_L2) * tau * tau + sum(VSOP_L3) * tau * tau * tau) / 1e8;
+    var lonDeg = (L * 180.0 / Math.PI + 180.0) % 360.0;
+    if (lonDeg < 0) lonDeg += 360.0;
+    var om = (125.04452 - 1934.136261 * T) * Math.PI / 180.0;
+    var Ls = (280.4665 + 36000.7698 * T) * Math.PI / 180.0;
+    var Lm = (218.3165 + 481267.8813 * T) * Math.PI / 180.0;
+    var dPsi = (-17.2 * Math.sin(om) - 1.32 * Math.sin(2 * Ls) - 0.23 * Math.sin(2 * Lm) + 0.21 * Math.sin(2 * om)) / 3600.0;
+    var dEps = (9.2 * Math.cos(om) + 0.57 * Math.cos(2 * Ls) + 0.1 * Math.cos(2 * Lm) - 0.09 * Math.cos(2 * om)) / 3600.0;
+    return { appLon: lonDeg + dPsi - 20.4898 / 3600.0, dPsi: dPsi, dEps: dEps, tau: tau, T: T };
+  }
+
+
+  var y0 = (gYr - 2000) / 1000.0;
+  var jde = 2451810.21715 + 365242.01767 * y0 - 0.11575 * y0 * y0 + 0.00337 * y0 * y0 * y0 + 0.00078 * y0 * y0 * y0 * y0;
+  var st;
+  for (var i = 0; i < 6; i++) {
+    st = sunState(jde);
+    jde -= (st.appLon - 180.0) / 0.98564736;
+  }
+  st = sunState(jde);
+  var epsRad = ((23.43929111 - (46.8150 * st.T + 0.00059 * st.T * st.T - 0.001813 * st.T * st.T * st.T) / 3600.0) + st.dEps) * Math.PI / 180.0;
+  var lamRad = st.appLon * Math.PI / 180.0;
+  var alphaDeg = (Math.atan2(Math.cos(epsRad) * Math.sin(lamRad), Math.cos(lamRad)) * 180.0 / Math.PI + 360.0) % 360.0;
+  var L0 = (280.4664567 + 360007.6982779 * st.tau + 0.03032028 * st.tau * st.tau + (st.tau * st.tau * st.tau) / 49931.0 - (st.tau * st.tau * st.tau * st.tau) / 15300.0 - (st.tau * st.tau * st.tau * st.tau * st.tau) / 2000000.0) % 360.0;
+  if (L0 < 0) L0 += 360.0;
+  var dEot = ((L0 - 0.0057183 - alphaDeg + st.dPsi * Math.cos(epsRad) + 540.0) % 360.0) - 180.0;
+  var eotMin = 4.0 * dEot;
+  var jdUt = jde - getDeltaT(gYr) / 86400.0;
+  var utFrac = ((jdUt + 0.5) % 1.0 + 1.0) % 1.0;
+  var lonDeg = (((0.5 - utFrac) * 360.0 - (eotMin / 60.0) * 15.0 + 540.0) % 360.0) - 180.0;
+  _eqCache[gYr] = { lonDeg: lonDeg, offsetSec: (lonDeg / 15.0) * 3600.0 };
+  return _eqCache[gYr];
+}
+
+function getTrueSolarDataES5(ms, lonDeg) {
+  var DEG = Math.PI / 180.0;
+  var RAD = 180.0 / Math.PI;
+  var dDays = (ms - 946728000000.0) / 86400000.0;
+  var tCen = dDays / 36525.0;
+
+  var e = 0.016708634 - 0.000042037 * tCen - 0.0000001267 * tCen * tCen;
+  var om = (125.04452 - 1934.136261 * tCen) * DEG;
+  var dPsi = (-17.20 * Math.sin(om) - 1.32 * Math.sin(2.0 * (280.4665 + 36000.7698 * tCen) * DEG)) / 3600.0;
+  var dEps = (9.20 * Math.cos(om) + 0.57 * Math.cos(2.0 * (280.4665 + 36000.7698 * tCen) * DEG)) / 3600.0;
+  var epsRad = (23.43929111 - (46.8150 * tCen + 0.00059 * tCen * tCen) / 3600.0 + dEps) * DEG;
+
+  var M = ((357.5291092 + 35999.0502909 * tCen - 0.0001536 * tCen * tCen) % 360.0) * DEG;
+  var L0 = ((280.4664567 + 36000.76982779 * tCen + dPsi) % 360.0) * DEG;
+  var y = Math.pow(Math.tan(epsRad / 2.0), 2);
+  var D = ((297.8501921 + 445267.1114034 * tCen) % 360.0) * DEG;
+
+  var gRel = (357.5277233 + 35999.05034 * tCen) * DEG;
+  var relativitySec = 0.00165667 * Math.sin(gRel) + 0.000022 * Math.sin(2.0 * gRel);
+  var blackBox = -0.00203 * Math.sin((2.0 * Math.PI * dDays) / 398.884)
+    - 0.00195 * Math.sin((2.0 * Math.PI * dDays) / 583.921)
+    - 0.00015 * Math.sin((2.0 * Math.PI * dDays) / 378.092)
+    - 0.00015 * Math.sin((2.0 * Math.PI * dDays) / 779.936)
+    + 0.00018 * Math.sin((2.0 * Math.PI * dDays) / 433.0) - 1.366 + relativitySec;
+
+  var eotRad = y * Math.sin(2.0 * L0) - 2.0 * e * Math.sin(M) + 4.0 * e * y * Math.sin(M) * Math.cos(2.0 * L0) - 0.5 * y * y * Math.sin(4.0 * L0) - 1.25 * e * e * Math.sin(2.0 * M);
+  var eotSec = (eotRad * RAD) * 240.0 - 0.085 * Math.sin(D) + blackBox;
+
+
+
+
+  var dt = new Date(ms);
+  var dut1Val = parseFloat(localStorage.getItem("helio_iers_dut1"));
+  var dut1Drift = !isNaN(dut1Val) ? -dut1Val : 0;
+  var utcSec = dt.getUTCHours() * 3600.0 + dt.getUTCMinutes() * 60.0 + dt.getUTCSeconds() + dt.getUTCMilliseconds() / 1000.0 - dut1Drift;
+  var uES = (((utcSec + eotSec) % 86400.0) + 86400.0) % 86400.0;
+
+
+
+
+
+
+
+
+
+
+
+
+  var localSolarSec = (((uES + (lonDeg / 15.0) * 3600.0) % 86400.0) + 86400.0) % 86400.0;
+
+  return { uES: uES, localSolarSec: localSolarSec, eotMin: eotSec / 60.0 };
+}
+
+
+
+function getEstadoTUH_ES5(ms, uES) {
+  var EPOCH_REF = Date.UTC(1793, 10, 17);
+  var rawDays = (ms - EPOCH_REF) / 86400000.0;
+  var helioYr = Math.floor(Math.floor(rawDays) / 365) + 1;
+  var yFrac = (((rawDays % 365) + 365) % 365) / 365.0;
+
+  var eq1 = getAutumnEquinoxMeridian(1792 + helioYr);
+  var eq2 = getAutumnEquinoxMeridian(1793 + helioYr);
+  var df = eq2.offsetSec - eq1.offsetSec;
+  if (df > 43200) df -= 86400;
+  if (df < -43200) df += 86400;
+
+  var smoothOffsetSec = eq1.offsetSec + df * yFrac;
+  var smoothLon = (((smoothOffsetSec / 3600.0) * 15.0 + 540.0) % 360.0) - 180.0;
+  var tuhES = (((uES + smoothOffsetSec) % 86400.0) + 86400.0) % 86400.0;
+  return { tuhES: tuhES, smoothLon: smoothLon };
+}
+
+function updateOrbitalClock() {
+  var now = new Date();
+  var ms = now.getTime();
+
+
+
+
+  var anchorMs = Date.UTC(1919, 8, 23, 20, 31, 0);
+  var totalDays = (ms - anchorMs) / 86400000.0;
+  var TROPICAL_YEAR = 365.242189;
+  var cycle = Math.floor(totalDays / TROPICAL_YEAR);
+  var cycleProgressDays = totalDays - (cycle * TROPICAL_YEAR);
+  if (cycleProgressDays < 0) cycleProgressDays += TROPICAL_YEAR;
+
+
+
+
+
+
+
+  var dayOfYear = Math.floor((cycleProgressDays / TROPICAL_YEAR) * 365.0);
+
+
+
+
+
+
+  if (dayOfYear >= 365) dayOfYear = 364;
+
+
+
+
+
+
+  var MESES_NOM = [
+    "Unario", "Binario", "Ternario", "Cuaternario",
+    "Quinario", "Senario", "Septenario", "Octonario",
+    "Nonario", "Decenario", "Undecenario", "Duodenario", "Péntada"
+  ];
+
+  var monthStr = "";
+  var dayStr = "";
+  var decadaSubStr = "";
+
+  if (dayOfYear < 360) {
+    var mIdx = Math.floor(dayOfYear / 30);
+    var dNum = (dayOfYear % 30) + 1;
+    var decada = Math.floor((dNum - 1) / 10) + 1;
+    var diaDecada = ((dNum - 1) % 10) + 1;
+
+    monthStr = "Mes " + pad2(mIdx + 1);
+    dayStr = "Día " + pad2(dNum);
+    decadaSubStr = MESES_NOM[mIdx] + " · Década " + decada + " · Día " + diaDecada + " (Día " + (dayOfYear + 1) + " de 365)";
+  } else {
+    var pDay = (dayOfYear - 360) + 1;
+    monthStr = "Péntada";
+    dayStr = "Día " + pad2(pDay) + "/05";
+    decadaSubStr = "Péntada · Día " + pDay + " de 5 (Día " + (dayOfYear + 1) + " de 365)";
+  }
+
+
+
+
+
+
+
+
+
+  var lonInput = document.getElementById("clk-lon");
+  var lon = (lonInput && lonInput.value !== "") ? parseFloat(lonInput.value) : -100.316;
+  var solarData = getTrueSolarDataES5(ms, lon);
+
+  var tuh = getEstadoTUH_ES5(ms, solarData.uES);
+  var movingMeridian = tuh.smoothLon;
+
+  var tuoH = Math.floor(tuh.tuhES / 3600.0);
+  var tuoM = Math.floor((tuh.tuhES % 3600.0) / 60.0);
+  var tuoS = Math.floor(tuh.tuhES % 60.0);
+
+  var solH = Math.floor(solarData.localSolarSec / 3600.0);
+  var solM = Math.floor((solarData.localSolarSec % 3600.0) / 60.0);
+  var solS = Math.floor(solarData.localSolarSec % 60.0);
+
+  var zoneIdx = Math.round(lon / 15.0);
+  var zoneStr = (Math.abs(zoneIdx) === 12)
+    ? "±12"
+    : (zoneIdx >= 0 ? "+" : "-") + pad2(Math.abs(zoneIdx));
+
+
+  document.getElementById("clk-date").textContent = "Ciclo " + cycle + " · " + monthStr + " · " + dayStr;
+  document.getElementById("clk-day-year").textContent = decadaSubStr;
+  document.getElementById("clk-tuo").textContent = pad2(tuoH) + ":" + pad2(tuoM) + ":" + pad2(tuoS);
+  document.getElementById("clk-meridian").textContent = "Meridiano Equinoccio: " + movingMeridian.toFixed(2) + "°";
+  document.getElementById("clk-solar").textContent = pad2(solH) + ":" + pad2(solM) + ":" + pad2(solS);
+  document.getElementById("clk-zone").textContent = "Franja Topológica: Zona " + zoneStr + " (15° continuos)";
+  document.getElementById("clk-eot").textContent = "Ecuación del tiempo: " + (solarData.eotMin >= 0 ? "+" : "") + solarData.eotMin.toFixed(2) + " min";
+
+  drawTopologicalZones(lon, movingMeridian);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function drawTopologicalZones(userLon, movingMeridian) {
+  var canvas = document.getElementById("clock-canvas");
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext("2d");
+  var w = canvas.width;
+  var h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  var zoneW = w / 24.0;
+  for (var i = 0; i < 24; i++) {
+    var lonStart = -180 + i * 15;
+    var isCurrent = (userLon >= lonStart && userLon < lonStart + 15);
+    ctx.fillStyle = isCurrent ? "rgba(88, 166, 255, 0.22)" : (i % 2 === 0 ? "#0e1116" : "#13171d");
+    ctx.fillRect(i * zoneW, 20, zoneW, h - 45);
+    ctx.strokeStyle = "#242c37";
+    ctx.strokeRect(i * zoneW, 20, zoneW, h - 45);
+
+    ctx.fillStyle = isCurrent ? "#58a6ff" : "#7d8590";
+    ctx.font = "10px monospace";
+    ctx.textAlign = "center";
+    var zLabel = i - 12;
+    ctx.fillText((zLabel >= 0 ? "+" : "") + zLabel, i * zoneW + zoneW / 2, h - 8);
+  }
+
+  var userX = ((userLon + 180.0) / 360.0) * w;
+  ctx.strokeStyle = "#e3b341";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(userX, 15);
+  ctx.lineTo(userX, h - 22);
+  ctx.stroke();
+  ctx.fillStyle = "#e3b341";
+  ctx.fillText("LOCAL (" + userLon.toFixed(1) + "°)", userX, 12);
+
+  var merX = ((movingMeridian + 180.0) / 360.0) * w;
+  ctx.strokeStyle = "#3fb950";
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(merX, 15);
+  ctx.lineTo(merX, h - 22);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#3fb950";
+  ctx.fillText("MERIDIANO MÓVIL", merX, 34);
+}
+
+
+document.getElementById("btn-clk-geo").onclick = function() {
+  if (!navigator.geolocation) return alert("Geolocalización no disponible en este navegador.");
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    document.getElementById("clk-lon").value = pos.coords.longitude.toFixed(3);
+    updateOrbitalClock();
+  }, function() {
+    alert("No se pudo obtener ubicación GPS.");
+  });
+};
+
+
+
+/* =========================================================================
+   MÓDULO 3: SIMULADOR CERVIZÓN v3.0 (GUERRA DE ESPERAR)
+   ========================================================================= */
+
+function clampVal(v, min, max) {
+  return v < min ? min : (v > max ? max : v);
+}
+
+function rotPt(x, z, rad) {
+  var c = Math.cos(rad);
+  var s = Math.sin(rad);
+  return { x: x * c - z * s, z: x * s + z * c };
+}
+
+function updateHelmetSim() {
+  var elCup = document.getElementById("sl-cupula");
+  if (!elCup) return;
+
+  var tCup = clampVal(parseFloat(elCup.value) || 1.2, 0.8, 2.0);
+  var tNuc = clampVal(parseFloat(document.getElementById("sl-nuca").value) || 0.9, 0.6, 1.6);
+  var gapMm = clampVal(parseFloat(document.getElementById("sl-gap").value) || 15, 0, 35);
+  var tiltDeg = clampVal(parseFloat(document.getElementById("sl-tilt").value) || 0, -30, 45);
+  var strapType = document.getElementById("sel-strap").value;
+
+  document.getElementById("lbl-cupula").textContent = tCup.toFixed(1) + " mm";
+  document.getElementById("lbl-nuca").textContent = tNuc.toFixed(1) + " mm";
+  document.getElementById("lbl-gap").textContent = gapMm + " mm";
+  document.getElementById("lbl-tilt").textContent = (tiltDeg > 0 ? "+" : "") + tiltDeg + "°";
+
+  var R_CRANEO = 92.0;
+  var SUSP_MM = 20.0;
+  var R_CUP = R_CRANEO + SUSP_MM;
+  var R_NUC = R_CUP + 4.0;
+  var RHO_ACERO = 0.00785;
+
+  var areaCupMm2 = 2.0 * Math.PI * R_CUP * R_CUP * 0.96;
+  var altoPlacaMm = 95.0;
+  var anchoPlacaMm = 285.0;
+  var areaNucMm2 = altoPlacaMm * anchoPlacaMm;
+
+  var headRad = (tiltDeg * Math.PI) / 180.0;
+  var plateDeg = tiltDeg;
+  var hitShoulder = false;
+  var shoulderLimit = -14.0;
+
+  if (tiltDeg < shoulderLimit) {
+    hitShoulder = true;
+    plateDeg = shoulderLimit + (tiltDeg - shoulderLimit) * 0.22;
+  }
+  var plateRad = (plateDeg * Math.PI) / 180.0;
+
+  var mCup = areaCupMm2 * tCup * RHO_ACERO;
+  var mNuc = areaNucMm2 * tNuc * RHO_ACERO;
+  var mSusp = 115.0;
+  var mRemaches = 36.0;
+  var mGoma = 28.0;
+  var mTiras = (strapType === "cuero") ? 58.0 : 38.0;
+
+  var piezas = [
+    { nom: "Cúpula Acero al Boro (" + tCup.toFixed(1) + " mm)", m: mCup, x: 6.0, z: 68.0 },
+    { nom: "Placa Cervical Hineno (" + tNuc.toFixed(1) + " mm)", m: mNuc, x: -102.0, z: -22.0 - gapMm * 0.85 },
+    { nom: "Suspensión Lona/Crin (20 mm)", m: mSusp, x: 4.0, z: 54.0 },
+    { nom: "Tiras Unión (" + (strapType === "cuero" ? "Cuero Encerado" : "Nylon 1000D") + ")", m: mTiras, x: -72.0, z: 6.0 },
+    { nom: "Amortiguadores Goma (×4)", m: mGoma, x: -84.0, z: 4.0 },
+    { nom: "Remaches Acero Dulce (×12)", m: mRemaches, x: -68.0, z: 8.0 }
+  ];
+
+  var totalMass = 0.0;
+  var torqueC1 = 0.0;
+  var G_ACC = 9.80665;
+
+  for (var i = 0; i < piezas.length; i++) {
+    var p = piezas[i];
+    totalMass += p.m;
+    var ang = (i === 1) ? plateRad : headRad;
+    var posRot = { x: p.x * Math.cos(ang) + p.z * Math.sin(ang), z: -p.x * Math.sin(ang) + p.z * Math.cos(ang) };
+
+    torqueC1 += (p.m / 1000.0) * G_ACC * (posRot.x / 1000.0);
+  }
+
+  var areaVentMm2 = anchoPlacaMm * gapMm;
+  var areaEntradaMm2 = 16500.0;
+  var ventRatio = (areaVentMm2 / areaEntradaMm2) * 100.0;
+
+  var alertas = [];
+  if (tNuc >= tCup) {
+    alertas.push("INVARIANTE: Placa (" + tNuc.toFixed(1) + " mm) >= Cúpula (" + tCup.toFixed(1) + " mm).");
+  }
+  if (gapMm < 8) {
+    alertas.push("ACÚSTICA: Canal < 8 mm. Riesgo de reflexión de onda.");
+  }
+  if (hitShoulder) {
+    alertas.push("ARTICULACIÓN: Tope en hombros; tiras absorben " + Math.abs(tiltDeg - plateDeg).toFixed(1) + "°.");
+  }
+  if (torqueC1 < -0.15) {
+    alertas.push("BALANCE: Torque trasero alto (" + torqueC1.toFixed(2) + " N·m).");
+  }
+
+  document.getElementById("hlm-mass").textContent = Math.round(totalMass) + " g";
+  var tqSign = torqueC1 >= 0 ? "+" : "";
+  document.getElementById("hlm-torque").textContent = "Torque C1: " + tqSign + torqueC1.toFixed(2) + " N·m " + (torqueC1 >= 0 ? "(Adelante)" : "(Atrás)");
+  document.getElementById("hlm-torque").style.color = torqueC1 < -0.15 ? "#f85149" : "#7d8590";
+
+  document.getElementById("hlm-vent").textContent = Math.round(areaVentMm2) + " mm² (" + ventRatio.toFixed(0) + "%)";
+  document.getElementById("hlm-status").textContent = alertas.length === 0 ? "Geometría óptima" : alertas.length + " aviso(s) abajo";
+  document.getElementById("hlm-status").style.color = alertas.length === 0 ? "#3fb950" : "#e3b341";
+
+  var bomHtml = "<table class='sol-table'><thead><tr><th>Componente (Serie G v3.0)</th><th>Masa (g)</th><th>Brazo X (mm)</th><th>Altura Z (mm)</th></tr></thead><tbody>";
+  for (var b = 0; b < piezas.length; b++) {
+    bomHtml += "<tr><td class='col-var'>" + piezas[b].nom + "</td><td class='col-nat'>" + piezas[b].m.toFixed(1) + " g</td><td>" + piezas[b].x.toFixed(0) + "</td><td>" + piezas[b].z.toFixed(0) + "</td></tr>";
+  }
+  bomHtml += "<tr style='border-top:2px solid var(--border);'><td><strong>TOTAL VERIFICADO</strong></td><td class='col-nat'><strong>" + totalMass.toFixed(1) + " g</strong></td><td colspan='2' style='color:var(--muted);'>Suspensión: " + SUSP_MM + " mm · Cero tornillos</td></tr></tbody></table>";
+
+  if (alertas.length > 0) {
+    bomHtml += "<div style='margin-top:10px; display:flex; flex-direction:column; gap:5px;'>";
+    for (var al = 0; al < alertas.length; al++) {
+      bomHtml += "<div class='status-msg info' style='padding:6px 10px;'>" + alertas[al] + "</div>";
+    }
+    bomHtml += "</div>";
+  }
+  document.getElementById("hlm-bom").innerHTML = bomHtml;
+
+  drawHelmetProfile(R_CRANEO, R_CUP, R_NUC, tCup, tNuc, gapMm, headRad, plateRad, strapType, hitShoulder);
+}
+
+
+function drawHelmetProfile(rCran, rCup, rNuc, tCup, tNuc, gapMm, headRad, plateRad, strapType, hitShoulder) {
+  var canvas = document.getElementById("helmet-canvas");
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext("2d");
+  var w = canvas.width;
+  var h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  var ox = w * 0.54;
+  var oz = h * 0.56;
+
+  ctx.strokeStyle = "#242c37";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ox - 190, oz + 92);
+  ctx.lineTo(ox - 30, oz + 92);
+  ctx.stroke();
+  ctx.fillStyle = "#7d8590";
+  ctx.font = "10px monospace";
+  ctx.fillText("LÍNEA TRAPECIO / HOMBRO (TOPE PRONO)", ox - 188, oz + 105);
+
+  ctx.save();
+  ctx.translate(ox, oz);
+  ctx.rotate(headRad);
+
+  ctx.strokeStyle = "#384454";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.arc(12, -48, rCran, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(248, 81, 73, 0.2)";
+  ctx.fillRect(-14, 0, 22, 75);
+  ctx.strokeStyle = "#f85149";
+  ctx.strokeRect(-14, 0, 22, 75);
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = "#e3b341";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(12, -48, rCran, Math.PI * 1.02, Math.PI * 1.98);
+
+  ctx.stroke();
+
+  ctx.strokeStyle = "#58a6ff";
+  ctx.lineWidth = 2.5 + tCup * 2.2;
+  ctx.beginPath();
+  ctx.arc(12, -48, rCup, Math.PI * 0.96, Math.PI * 2.04);
+  ctx.stroke();
+
+  var ancCupX = 12 + rCup * Math.cos(Math.PI * 0.96);
+  var ancCupZ = -48 + rCup * Math.sin(Math.PI * 0.96);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(ox, oz);
+  ctx.rotate(plateRad);
+
+  var zStart = -34 + gapMm * 0.85;
+  var zEnd = zStart + 88;
+  ctx.strokeStyle = hitShoulder ? "#e3b341" : "#3fb950";
+  ctx.lineWidth = 2.5 + tNuc * 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-98, zStart);
+  ctx.quadraticCurveTo(-114, (zStart + zEnd) * 0.5, -92, zEnd);
+  ctx.stroke();
+
+  var ancNucX = -98;
+  var ancNucZ = zStart + 8;
+  ctx.restore();
+
+  var p1 = rotPt(ancCupX, ancCupZ, headRad);
+  var p2 = rotPt(ancNucX, ancNucZ, plateRad);
+
+  ctx.strokeStyle = strapType === "cuero" ? "#d29922" : "#a371f7";
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(ox + p1.x, oz + p1.z);
+  ctx.lineTo(ox + p2.x, oz + p2.z);
+  ctx.stroke();
+
+  ctx.fillStyle = "#e6edf3";
+  ctx.beginPath();
+  ctx.arc(ox + p1.x, oz + p1.z, 4, 0, Math.PI * 2);
+  ctx.arc(ox + p2.x, oz + p2.z, 4, 0, Math.PI * 2);
+  ctx.fill();
+var strapMm = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.z - p1.z, 2));
+ctx.fillStyle = strapMm > 42 ? "#f85149" : "#7d8590";
+ctx.font = "10px monospace";
+ctx.fillText("Tira: " + strapMm.toFixed(1) + " mm", ox + p2.x - 52, oz + p2.z - 8);
+
+
+
+
+  ctx.fillStyle = "#f85149";
+  ctx.beginPath();
+  ctx.arc(ox, oz, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#7d8590";
+  ctx.font = "11px monospace";
+  ctx.textAlign = "left";
+  ctx.fillText("Azul: Boro | Verde: Hineno | Rojo: Pivote C1/Médula | 1:1 mm", 12, h - 10);
+}
+
+var hlmInputs = ["sl-cupula", "sl-nuca", "sl-gap", "sl-tilt", "sel-strap"];
+for (var hi = 0; hi < hlmInputs.length; hi++) {
+  var el = document.getElementById(hlmInputs[hi]);
+  if (el) {
+    el.oninput = updateHelmetSim;
+    el.onchange = updateHelmetSim;
+  }
+}
+
+
+
+/* =========================================================================
+   NAVEGACIÓN UNIFICADA DE PESTAÑAS E INICIALIZACIÓN GLOBAL
+   ========================================================================= */
+var navTabs = document.querySelectorAll(".nav-tab");
+for (var nt = 0; nt < navTabs.length; nt++) {
+  (function(tab) {
+    tab.onclick = function() {
+      for (var j = 0; j < navTabs.length; j++) navTabs[j].className = "nav-tab";
+      tab.className = "nav-tab active";
+      var targetId = tab.getAttribute("data-target");
+      var views = document.querySelectorAll(".module-view");
+      for (var v = 0; v < views.length; v++) {
+        views[v].className = views[v].id === targetId ? "module-view active" : "module-view";
+      }
+      if (targetId === "mod-clock") updateOrbitalClock();
+      if (targetId === "mod-helmet") updateHelmetSim();
+    };
+  })(navTabs[nt]);
+}
+
+updateOrbitalClock();
+setInterval(updateOrbitalClock, 1000);
+updateHelmetSim();
+</script>
+</body>
+</html>
